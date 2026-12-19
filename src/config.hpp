@@ -6,6 +6,7 @@
 #include <string>
 
 #include "types.hpp"
+#include <spdlog/common.h>
 
 namespace n2i {
 
@@ -21,6 +22,7 @@ struct InfluxDBConfiguration
 struct Configuration
 {
   InfluxDBConfiguration influxdb;
+  spdlog::level::level_enum log_level{spdlog::level::warn};
 };
 
 Configuration load_configuration(std::istream const&);

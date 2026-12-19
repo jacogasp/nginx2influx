@@ -1,12 +1,12 @@
 #include <boost/json/kind.hpp>
 #include <boost/json/object.hpp>
 #include <httplib.h>
+#include <spdlog/spdlog.h>
 #include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <print>
 #include <ranges>
 #include <stop_token>
 #include <string>
@@ -105,7 +105,8 @@ void InfluxDB::start()
 {
   m_batch_thread = std::jthread([this](std::stop_token token) {
     auto const& schedule_delay = m_config.schedule_delay;
-    std::println("Scheduling batches with delay of '{}'", schedule_delay);
+    spdlog::info("Scheduling batches with {} delay ...",
+                 std::format("{}", schedule_delay));
     while (!token.stop_requested()) {
       if (m_batches.empty()) {
         std::this_thread::sleep_for(schedule_delay);
@@ -123,14 +124,14 @@ void InfluxDB::start()
 
 void InfluxDB::stop()
 {
-  std::println("Stop influxdb");
+  spdlog::debug("Stop influxdb");
   m_batch_thread.request_stop();
 }
 
 void InfluxDB::send(std::string const& body)
 {
   auto path = std::format("/api/v3/write_lp?db={}", m_config.database);
-  std::println("\nSending '{}'", body);
+  spdlog::debug("\nSending '{}'", body);
 
   httplib::Client client{m_config.endpoint};
   client.set_bearer_token_auth(m_config.token);
@@ -138,17 +139,17 @@ void InfluxDB::send(std::string const& body)
 
   if (!res) {
     auto const error = res.error();
-    std::println("HTTP error {}", httplib::to_string(error));
+    spdlog::error("HTTP error {}", httplib::to_string(error));
     return;
   }
 
-  std::println("Status {}.", res->status);
-  std::println("{}", res->body);
+  spdlog::debug("Status {}.", res->status);
+  spdlog::debug("{}", res->body);
 }
 
 void InfluxDB::send_batch(Batch const& batch)
 {
-  std::println("sending batch of {} items ...", m_config.max_batch_size);
+  spdlog::info("sending batch of {} items ...", m_config.max_batch_size);
   auto body = batch | std::views::join_with('\n');
   send(std::format("{:s}", body));
 }
@@ -167,7 +168,7 @@ void InfluxDB::dispatch(boost::json::object const& o)
   }
 
   auto& batch = m_batches.front();
-  std::println("batch size {}", batch.size());
+  spdlog::debug("batch size {}", batch.size());
   if (batch.size() < batch_size) {
     batch.push_back(std::move(body));
   } else {

@@ -1,3 +1,5 @@
+#include <spdlog/common.h>
+#include <spdlog/spdlog.h>
 #include <csignal>
 #include <thread>
 
@@ -22,16 +24,20 @@ void wait_for_sigint()
   while (!sigint_received) {
     std::this_thread::sleep_for(100ms);
   }
-  std::println("\nStopping all threads ...");
 }
 
 } // namespace
 
 int main(int argc, char** argv)
 {
+  spdlog::info("Start Nginx2Influx");
   std::signal(SIGINT, signal_handler);
   auto options = n2i::add_program_options(argc, argv);
   auto config  = n2i::load_configuration("./n2i.conf");
+
+  spdlog::set_level(config.log_level);
+  spdlog::info("Log level: {}",
+               spdlog::level::to_string_view(spdlog::get_level()));
 
   n2i::InfluxDB influxdb{config};
   n2i::LogParser parser{};
@@ -42,7 +48,13 @@ int main(int argc, char** argv)
 
   influxdb.start();
   watcher.start();
+
   wait_for_sigint();
+
+  spdlog::info("Stopping all threads ...");
+
+  influxdb.stop();
+  watcher.stop();
 
   return 0;
 }

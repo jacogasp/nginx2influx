@@ -1,3 +1,5 @@
+#include <spdlog/common.h>
+#include <spdlog/spdlog.h>
 #include <yaml-cpp/node/node.h>
 #include <yaml-cpp/node/parse.h>
 #include <yaml-cpp/yaml.h>
@@ -5,12 +7,20 @@
 #include <cstddef>
 #include <format>
 #include <fstream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
 #include "config.hpp"
 
 namespace {
+
+static constexpr n2i::Configuration default_conf{};
+
+inline auto empty_key_error(std::string_view key)
+{
+  return std::runtime_error(std::format("key '{}' cannot be empty", key));
+}
 
 inline std::string load_influxdb_token(YAML::Node const& node)
 {
@@ -69,7 +79,7 @@ maybe_influxdb_max_batch_size(YAML::Node const& node)
   }
 
   if (value.IsNull()) {
-    throw std::runtime_error(std::format("key '{}' cannot be empty", key));
+    throw empty_key_error(key);
   }
 
   return value.as<std::size_t>();
@@ -86,19 +96,53 @@ maybe_influxdb_schedule_delay(YAML::Node const& node)
   }
 
   if (value.IsNull()) {
-    throw std::runtime_error(std::format("key '{}' cannot be empty", key));
+    throw empty_key_error(key);
   }
 
   auto delay = value.as<int>();
   return std::chrono::milliseconds{delay};
 }
 
+inline spdlog::level::level_enum load_log_level(YAML::Node const& node)
+{
+  auto constexpr key = "log_level";
+  auto const& value  = node[key];
+
+  if (!value.IsDefined()) {
+    auto const& log_level = default_conf.log_level;
+    spdlog::info("Log level not provided, using default: {}",
+                 spdlog::level::to_string_view(log_level));
+    return log_level;
+  }
+
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
+
+  auto const log_level_str  = value.as<std::string>("");
+  auto const log_level      = spdlog::level::from_str(log_level_str);
+  auto const& default_level = default_conf.log_level;
+  if (log_level == spdlog::level::off) {
+    spdlog::warn("Log level '{}' not supported, using default: {}",
+                 log_level_str, spdlog::level::to_string_view(default_level));
+    return default_level;
+  }
+  return log_level;
+}
+
 } // namespace
 
 namespace n2i {
 
-InfluxDBConfiguration load_influx_configuration(YAML::Node const& node)
+InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
 {
+  auto constexpr key = "influxdb";
+  auto const& node   = root[key];
+  if (!node.IsDefined()) {
+    throw std::runtime_error(
+        std::format("section '{}' not found in configuration", key));
+  }
+
   InfluxDBConfiguration influx{
       .endpoint = load_influxdb_endpoint(node),
       .token    = load_influxdb_token(node),
@@ -116,16 +160,10 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& node)
 Configuration load_configuration(std::istream& is)
 {
   Configuration config;
-  YAML::Node const node = YAML::Load(is);
-  {
-    auto constexpr key = "influxdb";
-    auto const& value  = node[key];
-    if (!value.IsDefined()) {
-      throw std::runtime_error(
-          std::format("section '{}' not found in configuration", key));
-    }
-    config.influxdb = load_influx_configuration(value);
-  }
+  YAML::Node const root = YAML::Load(is);
+
+  config.log_level = load_log_level(root);
+  config.influxdb  = load_influx_configuration(root);
   return config;
 }
 

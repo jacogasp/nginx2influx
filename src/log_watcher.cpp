@@ -1,7 +1,7 @@
+#include <spdlog/spdlog.h>
 #include <fstream>
 #include <ios>
 #include <iosfwd>
-#include <print>
 #include <string>
 #include <thread>
 
@@ -28,7 +28,7 @@ File open(Path const& path)
 
 void LogWatcher::start()
 {
-  std::println("Start watching {} ...", m_path.string());
+  spdlog::info("Start watching {} ...", m_path.string());
 
   using namespace std::chrono_literals;
   bool from_end = true;
@@ -46,7 +46,7 @@ void LogWatcher::start()
 
 void LogWatcher::stop()
 {
-  std::println("Stop watching file");
+  spdlog::debug("Stop watching file");
   m_thread.request_stop();
 }
 

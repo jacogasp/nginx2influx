@@ -17,6 +17,7 @@ project(Nginx2Influx)
 
 find_package(Boost COMPONENTS json program_options CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 
 add_executable(nginx2influx
@@ -32,6 +33,7 @@ add_executable(nginx2influx
 target_link_libraries(nginx2influx PRIVATE
   Boost::json
   Boost::program_options
+  spdlog::spdlog
   httplib::httplib
   yaml-cpp::yaml-cpp
 )

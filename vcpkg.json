@@ -4,6 +4,7 @@
     "boost-json",
     "boost-program-options",
     "cpp-httplib",
+    "spdlog",
     "yaml-cpp"
   ]
 }
