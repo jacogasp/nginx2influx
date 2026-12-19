@@ -95,9 +95,9 @@ std::string prepare_payload(boost::json::object const& o)
 namespace n2i {
 
 InfluxDB::InfluxDB(Configuration const& config)
-    : m_endpoint{config.influxdb_endpoint}
-    , m_token{config.influxdb_token}
-    , m_database{config.influxdb_database}
+    : m_endpoint{config.influxdb.endpoint}
+    , m_token{config.influxdb.token}
+    , m_database{config.influxdb.database}
 {
   auto const url = std::format("{}?db={}", m_endpoint, m_database);
   std::println("InfluxDB successfully connected");

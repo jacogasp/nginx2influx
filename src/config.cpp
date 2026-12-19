@@ -1,47 +1,53 @@
-#include <cstdlib>
+#include <yaml-cpp/node/parse.h>
+#include <yaml-cpp/yaml.h>
 #include <format>
+#include <fstream>
 #include <stdexcept>
+#include <string>
 
 #include "config.hpp"
 
 namespace {
 
-inline std::string load_influxdb_token() {
-  constexpr auto key = "N2I_INFLUXDB3_AUTH_TOKEN";
-  auto const value = std::getenv(key);
-  if (!value) {
-    throw std::runtime_error(
-        std::format("environment variable '{}' not found'", key));
+inline std::string load_influxdb_token(YAML::Node const& node)
+{
+  auto constexpr key = "token";
+  std::string token;
+
+  auto const& token_node = node[key];
+  if (!token_node.IsDefined() || token_node.IsNull()) {
+    throw std::runtime_error(std::format("influxdb has no property '{}'", key));
   }
-  std::string token{value};
+  token = token_node.as<std::string>("");
+
   if (!token.starts_with("apiv3_")) {
     throw std::runtime_error(std::format("'{}' must start with 'apiv3_'", key));
   }
   return token;
 }
 
-inline std::string load_influxdb_endpoint() {
-  constexpr auto key = "N2I_INFLUXDB3_ENDPOINT";
-  auto const value = std::getenv(key);
-  if (!value) {
-    throw std::runtime_error(
-        std::format("environment variable '{}' not found'", key));
+inline std::string load_influxdb_endpoint(YAML::Node const& node)
+{
+  auto constexpr key        = "endpoint";
+  auto const& endpoint_node = node[key];
+  if (!endpoint_node.IsDefined() || endpoint_node.IsNull()) {
+    throw std::format("influxdb has no property '{}'", key);
   }
-  std::string endpoint{value};
+  auto endpoint = endpoint_node.as<std::string>("");
   if (!endpoint.starts_with("http://") && !endpoint.starts_with("https://")) {
-    throw std::runtime_error(std::format("'{}' is not a valid URL", key));
+    throw std::runtime_error(std::format("'{}' is not a valid URL", endpoint));
   }
   return endpoint;
 }
 
-inline std::string get_influxdb_database() {
-  constexpr auto key = "N2I_INFLUXDB3_DATABASE";
-  auto const value = std::getenv(key);
-  if (!value) {
-    throw std::runtime_error(
-        std::format("environment variable '{}' not found'", key));
+inline std::string get_influxdb_database(YAML::Node const& node)
+{
+  auto constexpr key        = "database";
+  auto const& database_node = node[key];
+  if (!database_node.IsDefined() || database_node.IsNull()) {
+    throw std::format("influxdb has no property '{}'", key);
   }
-  std::string database{value};
+  auto const database = database_node.as<std::string>("");
   if (database.empty()) {
     throw std::runtime_error(std::format("'{}' is not a valid name", key));
   }
@@ -52,12 +58,39 @@ inline std::string get_influxdb_database() {
 
 namespace n2i {
 
-Configuration load_configuration() {
+InfluxDBConfiguration load_influx_configuration(YAML::Node const& node)
+{
   return {
-      .influxdb_endpoint = load_influxdb_endpoint(),
-      .influxdb_token = load_influxdb_token(),
-      .influxdb_database = get_influxdb_database() //
+      .endpoint = load_influxdb_endpoint(node),
+      .token    = load_influxdb_token(node),
+      .database = get_influxdb_database(node) //
   };
+}
+
+Configuration load_configuration(std::istream& is)
+{
+  Configuration config;
+  YAML::Node const node = YAML::Load(is);
+  {
+    auto constexpr key = "influxdb";
+    auto const& value  = node[key];
+    if (!value.IsDefined()) {
+      throw std::runtime_error(
+          std::format("section '{}' not found in configuration", key));
+    }
+    config.influxdb = load_influx_configuration(value);
+  }
+  return config;
+}
+
+Configuration load_configuration(Path const& p)
+{
+  std::ifstream is{p};
+  if (!is) {
+    throw std::runtime_error(
+        std::format("cannot open configuration file '{}'", p.string()));
+  }
+  return load_configuration(is);
 }
 
 } // namespace n2i

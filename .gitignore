@@ -4,3 +4,4 @@ test.txt
 test.json
 .env
 logs/
+*.conf

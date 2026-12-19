@@ -17,6 +17,7 @@ project(Nginx2Influx)
 
 find_package(Boost COMPONENTS json program_options CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
+find_package(yaml-cpp CONFIG REQUIRED)
 
 add_executable(nginx2influx
   src/main.cpp
@@ -32,6 +33,7 @@ target_link_libraries(nginx2influx PRIVATE
   Boost::json
   Boost::program_options
   httplib::httplib
+  yaml-cpp::yaml-cpp
 )
 
 if(APPLE)

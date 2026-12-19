@@ -24,7 +24,7 @@ void signal_handler(int)
 int main(int argc, char** argv)
 {
   auto options = n2i::add_program_options(argc, argv);
-  auto config  = n2i::load_configuration();
+  auto config  = n2i::load_configuration("./n2i.conf");
 
   n2i::InfluxDB influxdb{config};
   n2i::LogParser parser{};
