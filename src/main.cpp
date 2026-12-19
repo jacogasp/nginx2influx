@@ -4,6 +4,7 @@
 #include <thread>
 
 #include "config.hpp"
+#include "geoip.hpp"
 #include "influxdb.hpp"
 #include "log_parser.hpp"
 #include "log_watcher.hpp"
@@ -39,6 +40,7 @@ int main(int argc, char** argv)
                spdlog::level::to_string_view(spdlog::get_level()));
 
   n2i::InfluxDB influxdb{config.influxdb};
+  n2i::GeoIP geo_ip{config.geo_ip};
   n2i::LogParser parser{};
   auto const callback = [&](auto sv) { influxdb.dispatch(parser(sv)); };
   n2i::LogWatcher watcher{config.log_watcher, callback};

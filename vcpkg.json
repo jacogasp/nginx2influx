@@ -3,6 +3,7 @@
   "dependencies": [
     "boost-json",
     "cpp-httplib",
+    "libmaxminddb",
     "spdlog",
     "yaml-cpp"
   ]

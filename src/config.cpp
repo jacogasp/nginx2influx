@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <format>
 #include <fstream>
-#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -115,14 +114,14 @@ inline std::size_t load_influxdb_max_queue_size(YAML::Node const& node)
   return value.as<std::size_t>();
 }
 
-inline std::optional<std::chrono::milliseconds>
-maybe_influxdb_schedule_delay(YAML::Node const& node)
+inline std::chrono::milliseconds
+load_influxdb_schedule_delay(YAML::Node const& node)
 {
   auto constexpr key = "schedule_delay_millis";
   auto const& value  = node[key];
 
   if (!value.IsDefined()) {
-    return std::nullopt;
+    return default_conf.influxdb.schedule_delay;
   }
 
   if (value.IsNull()) {
@@ -194,6 +193,23 @@ load_log_watcher_watch_delay(YAML::Node const& node)
   return std::chrono::milliseconds{delay};
 }
 
+inline n2i::Path load_geo_ip_path(YAML::Node const& node)
+{
+  auto constexpr key = "db_path";
+  auto const& value  = node[key];
+  if (!value.IsDefined()) {
+    throw undefined_key_error(key);
+  }
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
+  auto const path = value.as<std::string>("");
+  if (path.empty()) {
+    throw empty_key_error(key);
+  }
+  return path;
+}
+
 } // namespace
 
 namespace n2i {
@@ -207,16 +223,13 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
   }
 
   InfluxDBConfiguration influx{
-      .endpoint       = load_influxdb_endpoint(node),
-      .token          = load_influxdb_token(node),
-      .database       = load_influxdb_database(node),
-      .max_batch_size = load_influxdb_max_batch_size(node),
-      .max_batch_queue_size = load_influxdb_max_queue_size(node)
-      //
+      .endpoint             = load_influxdb_endpoint(node),
+      .token                = load_influxdb_token(node),
+      .database             = load_influxdb_database(node),
+      .max_batch_size       = load_influxdb_max_batch_size(node),
+      .max_batch_queue_size = load_influxdb_max_queue_size(node),
+      .schedule_delay       = load_influxdb_schedule_delay(node) //
   };
-  if (auto schedule_delay = maybe_influxdb_schedule_delay(node)) {
-    influx.schedule_delay = *schedule_delay;
-  }
   return influx;
 }
 
@@ -240,12 +253,28 @@ LogWatcherConfiguration load_log_watcher_configuration(YAML::Node const& root)
   return log_file;
 }
 
+GeoIPConfiguration load_geo_ip_configuration(YAML::Node const& root)
+{
+  auto constexpr key = "geo_ip";
+  auto const& node   = root[key];
+
+  if (!node.IsDefined()) {
+    throw undefined_section_error(key);
+  }
+
+  if (node.IsNull()) {
+    throw null_section_error(key);
+  }
+  return {.db_path = load_geo_ip_path(node)};
+}
+
 Configuration load_configuration(std::istream& is)
 {
   Configuration config;
   YAML::Node const root = YAML::Load(is);
   config.log_level      = load_log_level(root);
   config.influxdb       = load_influx_configuration(root);
+  config.geo_ip         = load_geo_ip_configuration(root);
   config.log_watcher    = load_log_watcher_configuration(root);
   return config;
 }

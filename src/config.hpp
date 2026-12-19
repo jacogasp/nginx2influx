@@ -26,10 +26,16 @@ struct LogWatcherConfiguration
   std::chrono::milliseconds watch_delay{1000};
 };
 
+struct GeoIPConfiguration
+{
+  Path db_path;
+};
+
 struct Configuration
 {
   InfluxDBConfiguration influxdb;
   LogWatcherConfiguration log_watcher;
+  GeoIPConfiguration geo_ip;
   spdlog::level::level_enum log_level;
 };
 
