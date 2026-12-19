@@ -4,6 +4,7 @@
 #include <boost/json/object.hpp>
 
 #include <queue>
+#include <stop_token>
 #include <string>
 #include <thread>
 #include <vector>
@@ -16,11 +17,12 @@ class InfluxDB
 {
   using Batch = std::vector<std::string>;
   InfluxDBConfiguration m_config;
-  std::queue<Batch> m_batches;
+  std::queue<Batch> m_batch_queue;
   std::jthread m_batch_thread;
 
-  void send(std::string const& body);
+  void process_queue(std::stop_token token);
   void send_batch(Batch const& batch);
+  void send(std::string const& body);
 
  public:
   explicit InfluxDB(InfluxDBConfiguration const&);
