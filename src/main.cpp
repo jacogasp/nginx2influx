@@ -39,12 +39,10 @@ int main(int argc, char** argv)
   spdlog::info("Log level: {}",
                spdlog::level::to_string_view(spdlog::get_level()));
 
-  n2i::InfluxDB influxdb{config};
+  n2i::InfluxDB influxdb{config.influxdb};
   n2i::LogParser parser{};
-
-  n2i::LogWatcher watcher{options.path, [&](auto sv) { //
-                            influxdb.dispatch(parser(sv));
-                          }};
+  auto const callback = [&](auto sv) { influxdb.dispatch(parser(sv)); };
+  n2i::LogWatcher watcher{config.log_watcher, callback};
 
   influxdb.start();
   watcher.start();

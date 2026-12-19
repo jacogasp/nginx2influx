@@ -6,7 +6,7 @@
 #include <iosfwd>
 #include <thread>
 
-#include "types.hpp"
+#include "config.hpp"
 
 namespace n2i {
 
@@ -16,12 +16,12 @@ using Callback = std::function<void(std::string_view)>;
 class LogWatcher
 {
   std::jthread m_thread;
-  Path m_path;
+  LogWatcherConfiguration m_config;
   Callback m_callback;
 
  public:
-  LogWatcher(Path const& path, Callback callback)
-      : m_path{path}
+  LogWatcher(LogWatcherConfiguration const& config, Callback callback)
+      : m_config{config}
       , m_callback{std::move(callback)}
   {}
 

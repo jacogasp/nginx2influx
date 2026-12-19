@@ -23,7 +23,7 @@ class InfluxDB
   void send_batch(Batch const& batch);
 
  public:
-  explicit InfluxDB(Configuration const&);
+  explicit InfluxDB(InfluxDBConfiguration const&);
   void start();
   void stop();
   void dispatch(boost::json::object const&);

@@ -14,6 +14,7 @@
 #include <thread>
 #include <variant>
 
+#include "config.hpp"
 #include "influxdb.hpp"
 
 namespace {
@@ -97,8 +98,8 @@ std::string prepare_payload(boost::json::object const& o)
 
 namespace n2i {
 
-InfluxDB::InfluxDB(Configuration const& config)
-    : m_config{config.influxdb}
+InfluxDB::InfluxDB(InfluxDBConfiguration const& config)
+    : m_config{config}
 {}
 
 void InfluxDB::start()
@@ -149,7 +150,7 @@ void InfluxDB::send(std::string const& body)
 
 void InfluxDB::send_batch(Batch const& batch)
 {
-  spdlog::info("sending batch of {} items ...", m_config.max_batch_size);
+  spdlog::info("Send batch of {} elements ...", m_config.max_batch_size);
   auto body = batch | std::views::join_with('\n');
   send(std::format("{:s}", body));
 }

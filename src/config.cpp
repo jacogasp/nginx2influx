@@ -15,11 +15,28 @@
 
 namespace {
 
-static constexpr n2i::Configuration default_conf{};
+static n2i::Configuration default_conf{};
+
+inline auto undefined_key_error(std::string_view key)
+{
+  return std::runtime_error(std::format("key '{}' must be defined", key));
+}
 
 inline auto empty_key_error(std::string_view key)
 {
   return std::runtime_error(std::format("key '{}' cannot be empty", key));
+}
+
+inline auto undefined_section_error(std::string_view section)
+{
+  return std::runtime_error(
+      std::format("section '{}' not found in configuration", section));
+}
+
+inline auto null_section_error(std::string_view section)
+{
+  return std::runtime_error(
+      std::format("section '{}' cannot be empty", section));
 }
 
 inline std::string load_influxdb_token(YAML::Node const& node)
@@ -130,6 +147,40 @@ inline spdlog::level::level_enum load_log_level(YAML::Node const& node)
   return log_level;
 }
 
+inline n2i::Path load_log_watcher_path(YAML::Node const& node)
+{
+  auto constexpr key = "path";
+  auto const& value  = node[key];
+
+  if (!value.IsDefined()) {
+    throw undefined_key_error(key);
+  }
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
+  auto path = value.as<std::string>("");
+  assert(!path.empty());
+  if (path.empty()) {
+    throw empty_key_error(key);
+  }
+  return path;
+}
+
+inline std::chrono::milliseconds
+load_log_watcher_watch_delay(YAML::Node const& node)
+{
+  auto constexpr key = "watch_delay_millis";
+  auto const& value  = node[key];
+  if (!value.IsDefined()) {
+    return default_conf.log_watcher.watch_delay;
+  }
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
+  auto delay = value.as<int>();
+  return std::chrono::milliseconds{delay};
+}
+
 } // namespace
 
 namespace n2i {
@@ -139,8 +190,7 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
   auto constexpr key = "influxdb";
   auto const& node   = root[key];
   if (!node.IsDefined()) {
-    throw std::runtime_error(
-        std::format("section '{}' not found in configuration", key));
+    throw undefined_section_error(key);
   }
 
   InfluxDBConfiguration influx{
@@ -157,13 +207,33 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
   return influx;
 }
 
+LogWatcherConfiguration load_log_watcher_configuration(YAML::Node const& root)
+{
+  auto constexpr key = "log_file";
+  auto const& node   = root[key];
+
+  if (!node.IsDefined()) {
+    throw undefined_section_error(key);
+  }
+
+  if (node.IsNull()) {
+    throw null_section_error(key);
+  }
+
+  n2i::LogWatcherConfiguration log_file{
+      .path        = load_log_watcher_path(node),
+      .watch_delay = load_log_watcher_watch_delay(node) //
+  };
+  return log_file;
+}
+
 Configuration load_configuration(std::istream& is)
 {
   Configuration config;
   YAML::Node const root = YAML::Load(is);
-
-  config.log_level = load_log_level(root);
-  config.influxdb  = load_influx_configuration(root);
+  config.log_level   = load_log_level(root);
+  config.influxdb    = load_influx_configuration(root);
+  config.log_watcher = load_log_watcher_configuration(root);
   return config;
 }
 

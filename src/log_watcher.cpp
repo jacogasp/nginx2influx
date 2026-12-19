@@ -28,18 +28,19 @@ File open(Path const& path)
 
 void LogWatcher::start()
 {
-  spdlog::info("Start watching {} ...", m_path.string());
+  auto const& delay = m_config.watch_delay;
+  spdlog::info("Start watching file {} every {}...", m_config.path.string(),
+               std::format("{}", delay));
 
-  using namespace std::chrono_literals;
   bool from_end = true;
-  auto file     = n2i::open(m_path);
+  auto file     = n2i::open(m_config.path);
   file.seekg(0, std::ios::end);
   auto pos = file.tellg();
 
-  m_thread = std::jthread([this, &pos](std::stop_token token) {
+  m_thread = std::jthread([&](std::stop_token token) {
     while (!token.stop_requested()) {
       tail(pos);
-      std::this_thread::sleep_for(1s);
+      std::this_thread::sleep_for(delay);
     }
   });
 }
@@ -52,7 +53,7 @@ void LogWatcher::stop()
 
 void LogWatcher::tail(std::streampos& pos)
 {
-  auto file = n2i::open(m_path);
+  auto file = n2i::open(m_config.path);
   file.seekg(pos);
   std::string line;
   while (std::getline(file, line)) {

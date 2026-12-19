@@ -19,10 +19,17 @@ struct InfluxDBConfiguration
   std::chrono::milliseconds schedule_delay{1000};
 };
 
+struct LogWatcherConfiguration
+{
+  Path path;
+  std::chrono::milliseconds watch_delay{1000};
+};
+
 struct Configuration
 {
   InfluxDBConfiguration influxdb;
-  spdlog::level::level_enum log_level{spdlog::level::warn};
+  LogWatcherConfiguration log_watcher;
+  spdlog::level::level_enum log_level;
 };
 
 Configuration load_configuration(std::istream const&);
