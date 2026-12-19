@@ -1,0 +1,4 @@
+{
+  "name": "nginx2influx",
+  "dependencies": ["boost-program-options"]
+}
