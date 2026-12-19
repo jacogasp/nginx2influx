@@ -9,7 +9,7 @@ on:
       - main
 
 env:
-  VCPKG_ROOT: ${HOME}/.vcpkg
+  VCPKG_ROOT: /home/runner/.vcpkg
   VCPKG_DISABLE_METRICS: on
 
 jobs:
