@@ -8,7 +8,10 @@
 #include <optional>
 #include <print>
 #include <ranges>
+#include <stop_token>
 #include <string>
+#include <string_view>
+#include <thread>
 #include <variant>
 
 #include "influxdb.hpp"
@@ -98,14 +101,35 @@ InfluxDB::InfluxDB(Configuration const& config)
     : m_endpoint{config.influxdb.endpoint}
     , m_token{config.influxdb.token}
     , m_database{config.influxdb.database}
+{}
+
+void InfluxDB::start()
 {
-  auto const url = std::format("{}?db={}", m_endpoint, m_database);
-  std::println("InfluxDB successfully connected");
+  using namespace std::chrono_literals;
+  m_batch_thread = std::jthread([this](std::stop_token token) {
+    while (!token.stop_requested()) {
+      if (m_batches.empty()) {
+        std::this_thread::sleep_for(1s);
+        continue;
+      }
+      auto const& batch = m_batches.front();
+      if (batch.size() == m_batch_size) {
+        send_batch(batch);
+        m_batches.pop();
+      }
+      std::this_thread::sleep_for(1s);
+    }
+  });
 }
 
-void InfluxDB::send(boost::json::object const& o)
+void InfluxDB::stop()
 {
-  auto body = prepare_payload(o);
+  std::println("Stop influxdb");
+  m_batch_thread.request_stop();
+}
+
+void InfluxDB::send(std::string const& body)
+{
   auto path = std::format("/api/v3/write_lp?db={}", m_database);
   std::println("\nSending '{}'", body);
 
@@ -121,5 +145,36 @@ void InfluxDB::send(boost::json::object const& o)
 
   std::println("Status {}.", res->status);
   std::println("{}", res->body);
+}
+
+void InfluxDB::send_batch(Batch const& batch)
+{
+  std::println("sending batch of {} items ...", m_batch_size);
+  auto body = batch | std::views::join_with('\n');
+  send(std::format("{:s}", body));
+}
+
+void InfluxDB::dispatch(boost::json::object const& o)
+{
+  auto body = prepare_payload(o);
+
+  if (m_batches.empty()) {
+    std::vector<std::string> new_batch;
+    new_batch.reserve(m_batch_size);
+    new_batch.push_back(std::move(body));
+    m_batches.push(std::move(new_batch));
+    return;
+  }
+
+  auto& batch = m_batches.front();
+  std::println("batch size {}", batch.size());
+  if (batch.size() < m_batch_size) {
+    batch.push_back(std::move(body));
+  } else {
+    std::vector<std::string> new_batch;
+    new_batch.reserve(m_batch_size);
+    new_batch.push_back(std::move(body));
+    m_batches.push(std::move(new_batch));
+  }
 }
 } // namespace n2i

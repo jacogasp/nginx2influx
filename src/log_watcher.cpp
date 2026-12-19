@@ -1,5 +1,6 @@
 #include <fstream>
 #include <ios>
+#include <iosfwd>
 #include <print>
 #include <string>
 #include <thread>
@@ -10,7 +11,8 @@ namespace n2i {
 
 using File = std::fstream;
 
-File open(Path const &path) {
+File open(Path const& path)
+{
   if (!std::filesystem::exists(path)) {
     throw std::runtime_error(std::format("file '{}' not found", path.string()));
   }
@@ -24,35 +26,40 @@ File open(Path const &path) {
   return fs;
 }
 
-void LogWatcher::start() {
+void LogWatcher::start()
+{
   std::println("Start watching {} ...", m_path.string());
-  m_running = true;
-  tail();
-}
 
-void LogWatcher::stop() {
-  m_running = false;
-  std::println("Stop watching file");
-}
-
-void LogWatcher::tail() {
   using namespace std::chrono_literals;
   bool from_end = true;
-  auto file = n2i::open(m_path);
+  auto file     = n2i::open(m_path);
   file.seekg(0, std::ios::end);
   auto pos = file.tellg();
 
-  while (m_running) {
-    file = n2i::open(m_path);
-    file.seekg(pos);
-    std::string line;
-    while (std::getline(file, line)) {
-      m_callback(line);
-      if (!file.eof()) {
-        pos = file.tellg();
-      }
+  m_thread = std::jthread([this, &pos](std::stop_token token) {
+    while (!token.stop_requested()) {
+      tail(pos);
+      std::this_thread::sleep_for(1s);
     }
-    std::this_thread::sleep_for(1s);
+  });
+}
+
+void LogWatcher::stop()
+{
+  std::println("Stop watching file");
+  m_thread.request_stop();
+}
+
+void LogWatcher::tail(std::streampos& pos)
+{
+  auto file = n2i::open(m_path);
+  file.seekg(pos);
+  std::string line;
+  while (std::getline(file, line)) {
+    m_callback(line);
+    if (!file.eof()) {
+      pos = file.tellg();
+    }
   }
 }
 

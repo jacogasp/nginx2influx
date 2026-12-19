@@ -1,8 +1,4 @@
 #include <csignal>
-#include <functional>
-
-#include <print>
-#include <string_view>
 #include <thread>
 
 #include "config.hpp"
@@ -13,36 +9,40 @@
 
 namespace {
 
-std::function<void()> shutdown_handler;
+std::sig_atomic_t volatile sigint_received = 0;
+
 void signal_handler(int)
 {
-  shutdown_handler();
+  sigint_received = 1;
+}
+
+void wait_for_sigint()
+{
+  using namespace std::chrono_literals;
+  while (!sigint_received) {
+    std::this_thread::sleep_for(100ms);
+  }
+  std::println("\nStopping all threads ...");
 }
 
 } // namespace
 
 int main(int argc, char** argv)
 {
+  std::signal(SIGINT, signal_handler);
   auto options = n2i::add_program_options(argc, argv);
   auto config  = n2i::load_configuration("./n2i.conf");
 
   n2i::InfluxDB influxdb{config};
   n2i::LogParser parser{};
 
-  n2i::LogWatcher watcher{options.path, [&](std::string_view s) {
-                            auto data = parser(s);
-                            influxdb.send(data);
+  n2i::LogWatcher watcher{options.path, [&](auto sv) { //
+                            influxdb.dispatch(parser(sv));
                           }};
 
-  std::thread watcher_t{[&watcher]() { watcher.start(); }};
-
-  std::signal(SIGINT, signal_handler);
-  shutdown_handler = [&watcher]() {
-    std::println("\nShutting down Nginx2Influx ...");
-    watcher.stop();
-  };
-
-  watcher_t.join();
+  influxdb.start();
+  watcher.start();
+  wait_for_sigint();
 
   return 0;
 }
