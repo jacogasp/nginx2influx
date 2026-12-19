@@ -7,7 +7,6 @@
 #include "influxdb.hpp"
 #include "log_parser.hpp"
 #include "log_watcher.hpp"
-#include "program_options.hpp"
 
 namespace {
 
@@ -32,8 +31,8 @@ int main(int argc, char** argv)
 {
   spdlog::info("Start Nginx2Influx");
   std::signal(SIGINT, signal_handler);
-  auto options = n2i::add_program_options(argc, argv);
-  auto config  = n2i::load_configuration("./n2i.conf");
+
+  auto config = n2i::load_configuration("./n2i.conf");
 
   spdlog::set_level(config.log_level);
   spdlog::info("Log level: {}",

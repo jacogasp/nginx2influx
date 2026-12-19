@@ -105,9 +105,11 @@ InfluxDB::InfluxDB(InfluxDBConfiguration const& config)
 void InfluxDB::start()
 {
   m_batch_thread = std::jthread([this](std::stop_token token) {
-    spdlog::info("Scheduling batches with {} delay, max size: {} ...",
-                 std::format("{}", m_config.schedule_delay),
-                 m_config.max_batch_size);
+    auto const delay_s = std::format("{}", m_config.schedule_delay);
+    spdlog::info("Scheduling batches with {} delay, max batch size: {}, max "
+                 "queue size: {} ...",
+                 delay_s, m_config.max_batch_size,
+                 m_config.max_batch_queue_size);
     process_queue(token);
   });
 }
@@ -122,7 +124,7 @@ void InfluxDB::process_queue(std::stop_token token)
 {
   auto const& schedule_delay = m_config.schedule_delay;
   while (!token.stop_requested()) {
-    spdlog::debug("batch queue size: {}", m_batch_queue.size());
+    spdlog::debug("process batch queue, size: {}", m_batch_queue.size());
     if (m_batch_queue.empty()) {
       std::this_thread::sleep_for(schedule_delay);
       continue;
@@ -174,11 +176,18 @@ void InfluxDB::dispatch(boost::json::object const& o)
   auto& batch = m_batch_queue.front();
   if (batch.size() < max_batch_size) {
     batch.push_back(std::move(body));
-  } else {
-    std::vector<std::string> new_batch;
-    new_batch.reserve(max_batch_size);
-    new_batch.push_back(std::move(body));
-    m_batch_queue.push(std::move(new_batch));
+    return;
   }
+
+  if (m_batch_queue.size() >= m_config.max_batch_queue_size) {
+    spdlog::warn("Batch queue is full, drop message");
+    return;
+  }
+
+  std::vector<std::string> new_batch;
+  new_batch.reserve(max_batch_size);
+  new_batch.push_back(std::move(body));
+  m_batch_queue.push(std::move(new_batch));
 }
+
 } // namespace n2i

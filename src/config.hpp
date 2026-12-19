@@ -16,6 +16,7 @@ struct InfluxDBConfiguration
   std::string token;
   std::string database;
   std::size_t max_batch_size{5};
+  std::size_t max_batch_queue_size{50};
   std::chrono::milliseconds schedule_delay{1000};
 };
 

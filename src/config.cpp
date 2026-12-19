@@ -70,7 +70,7 @@ inline std::string load_influxdb_endpoint(YAML::Node const& node)
   return endpoint;
 }
 
-inline std::string get_influxdb_database(YAML::Node const& node)
+inline std::string load_influxdb_database(YAML::Node const& node)
 {
   auto constexpr key        = "database";
   auto const& database_node = node[key];
@@ -84,21 +84,34 @@ inline std::string get_influxdb_database(YAML::Node const& node)
   return database;
 }
 
-inline std::optional<std::size_t>
-maybe_influxdb_max_batch_size(YAML::Node const& node)
+inline std::size_t load_influxdb_max_batch_size(YAML::Node const& node)
 {
   auto constexpr key = "max_batch_size";
   auto const& value  = node[key];
   std::size_t batch_size;
 
   if (!value.IsDefined()) {
-    return std::nullopt;
+    return default_conf.influxdb.max_batch_size;
   }
 
   if (value.IsNull()) {
     throw empty_key_error(key);
   }
 
+  return value.as<std::size_t>();
+}
+
+inline std::size_t load_influxdb_max_queue_size(YAML::Node const& node)
+{
+  auto constexpr key = "max_batch_queue_size";
+  auto const& value  = node[key];
+
+  if (!value.IsDefined()) {
+    return default_conf.influxdb.max_batch_queue_size;
+  }
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
   return value.as<std::size_t>();
 }
 
@@ -194,13 +207,13 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
   }
 
   InfluxDBConfiguration influx{
-      .endpoint = load_influxdb_endpoint(node),
-      .token    = load_influxdb_token(node),
-      .database = get_influxdb_database(node) //
+      .endpoint       = load_influxdb_endpoint(node),
+      .token          = load_influxdb_token(node),
+      .database       = load_influxdb_database(node),
+      .max_batch_size = load_influxdb_max_batch_size(node),
+      .max_batch_queue_size = load_influxdb_max_queue_size(node)
+      //
   };
-  if (auto max_batch_size = maybe_influxdb_max_batch_size(node)) {
-    influx.max_batch_size = *max_batch_size;
-  }
   if (auto schedule_delay = maybe_influxdb_schedule_delay(node)) {
     influx.schedule_delay = *schedule_delay;
   }
@@ -231,9 +244,9 @@ Configuration load_configuration(std::istream& is)
 {
   Configuration config;
   YAML::Node const root = YAML::Load(is);
-  config.log_level   = load_log_level(root);
-  config.influxdb    = load_influx_configuration(root);
-  config.log_watcher = load_log_watcher_configuration(root);
+  config.log_level      = load_log_level(root);
+  config.influxdb       = load_influx_configuration(root);
+  config.log_watcher    = load_log_watcher_configuration(root);
   return config;
 }
 

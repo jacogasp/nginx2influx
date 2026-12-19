@@ -15,7 +15,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(Nginx2Influx)
 
-find_package(Boost COMPONENTS json program_options CONFIG REQUIRED)
+find_package(Boost COMPONENTS json CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
@@ -26,15 +26,13 @@ add_executable(nginx2influx
   src/influxdb.cpp
   src/log_parser.cpp
   src/log_watcher.cpp
-  src/program_options.cpp
   src/types.cpp
 )
 
 target_link_libraries(nginx2influx PRIVATE
   Boost::json
-  Boost::program_options
-  spdlog::spdlog
   httplib::httplib
+  spdlog::spdlog
   yaml-cpp::yaml-cpp
 )
 
