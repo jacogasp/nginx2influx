@@ -1,3 +1,5 @@
+#include <boost/json.hpp>
+#include <boost/json/object.hpp>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 #include <csignal>
@@ -28,6 +30,29 @@ void wait_for_sigint()
 
 } // namespace
 
+class Dispatcher
+{
+  n2i::LogParser m_parser;
+  n2i::InfluxDB& m_influxdb;
+  n2i::GeoIP const& m_geo_ip;
+
+ public:
+  explicit Dispatcher(n2i::InfluxDB& influxdb, n2i::GeoIP const& geo_ip)
+      : m_influxdb{influxdb}
+      , m_geo_ip{geo_ip}
+  {}
+  void operator()(std::string_view sv)
+  {
+    auto obj            = m_parser(sv);
+    auto const& ip_addr = obj["remote_addr"].as_string();
+    auto const ip_data  = m_geo_ip.query_ip(ip_addr);
+    for (auto&& [key, value] : ip_data) {
+      obj.insert_or_assign(key, value);
+    }
+    m_influxdb.dispatch(obj);
+  }
+};
+
 int main(int argc, char** argv)
 {
   spdlog::info("Start Nginx2Influx");
@@ -42,8 +67,8 @@ int main(int argc, char** argv)
   n2i::InfluxDB influxdb{config.influxdb};
   n2i::GeoIP geo_ip{config.geo_ip};
   n2i::LogParser parser{};
-  auto const callback = [&](auto sv) { influxdb.dispatch(parser(sv)); };
-  n2i::LogWatcher watcher{config.log_watcher, callback};
+  Dispatcher dispatcher{influxdb, geo_ip};
+  n2i::LogWatcher watcher{config.log_watcher, dispatcher};
 
   influxdb.start();
   watcher.start();

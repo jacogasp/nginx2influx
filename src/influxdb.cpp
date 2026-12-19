@@ -1,5 +1,6 @@
 #include <boost/json/kind.hpp>
 #include <boost/json/object.hpp>
+#include <boost/json/serialize.hpp>
 #include <httplib.h>
 #include <spdlog/spdlog.h>
 #include <array>
@@ -38,6 +39,10 @@ class Projector
 
   Pair operator()(std::string_view key)
   {
+    if (!m_object.contains(key)) {
+      return Pair{key, std::nullopt};
+    }
+
     auto const value = m_object.at(key);
     switch (value.kind()) {
     case boost::json::kind::bool_:
@@ -88,7 +93,8 @@ std::string prepare_payload(boost::json::object const& o)
                  | std::views::transform(formatter)
                  | std::views::join_with(',');
   std::array tags_keys{"remote_addr", "request"};
-  std::array values_keys{"status", "http_user_agent"};
+  std::array values_keys{"status", "http_user_agent", "country_code", "city",
+                         "continent"};
   auto tags   = tags_keys | transform;
   auto values = values_keys | transform;
   return std::format("{:s},{:s} {:s} {:d}", measure, tags, values, ts);
@@ -162,6 +168,7 @@ void InfluxDB::send_batch(Batch const& batch)
 
 void InfluxDB::dispatch(boost::json::object const& o)
 {
+  spdlog::debug("{}", boost::json::serialize(o));
   auto const body            = prepare_payload(o);
   auto const& max_batch_size = m_config.max_batch_size;
 

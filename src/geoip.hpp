@@ -1,6 +1,7 @@
 #ifndef N2I_GEOIP_HPP
 #define N2I_GEOIP_HPP
 
+#include <boost/json/object.hpp>
 #include <maxminddb.h>
 
 #include "config.hpp"
@@ -13,8 +14,11 @@ class GeoIP
   MMDB_s m_db;
 
  public:
+  using variant = std::variant<float, std::string>;
   explicit GeoIP(GeoIPConfiguration const&);
   ~GeoIP();
+
+  boost::json::object query_ip(std::string_view ip_addr) const;
 };
 
 } // namespace n2i
