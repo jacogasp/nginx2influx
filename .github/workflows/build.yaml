@@ -23,7 +23,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essentials cmake
+          sudo apt-get install -y build-essential cmake
 
       - name: Install vcpkg
         run: |
