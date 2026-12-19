@@ -87,7 +87,6 @@ inline std::size_t load_influxdb_max_batch_size(YAML::Node const& node)
 {
   auto constexpr key = "max_batch_size";
   auto const& value  = node[key];
-  std::size_t batch_size;
 
   if (!value.IsDefined()) {
     return default_conf.influxdb.max_batch_size;

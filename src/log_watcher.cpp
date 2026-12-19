@@ -32,8 +32,7 @@ void LogWatcher::start()
   spdlog::info("Start watching file {} every {} ...", m_config.path.string(),
                std::format("{}", delay));
 
-  bool from_end = true;
-  auto file     = n2i::open(m_config.path);
+  auto file = n2i::open(m_config.path);
   file.seekg(0, std::ios::end);
   auto pos = file.tellg();
 

@@ -53,7 +53,7 @@ class Dispatcher
   }
 };
 
-int main(int argc, char** argv)
+int main()
 {
   spdlog::info("Start Nginx2Influx");
   std::signal(SIGINT, signal_handler);
@@ -66,7 +66,6 @@ int main(int argc, char** argv)
 
   n2i::InfluxDB influxdb{config.influxdb};
   n2i::GeoIP geo_ip{config.geo_ip};
-  n2i::LogParser parser{};
   Dispatcher dispatcher{influxdb, geo_ip};
   n2i::LogWatcher watcher{config.log_watcher, dispatcher};
 

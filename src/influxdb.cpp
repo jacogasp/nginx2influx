@@ -35,7 +35,8 @@ class Projector
 
  public:
   explicit Projector(boost::json::object o)
-      : m_object{std::move(o)} {};
+      : m_object{std::move(o)}
+  {}
 
   Pair operator()(std::string_view key)
   {

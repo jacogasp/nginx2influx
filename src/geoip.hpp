@@ -14,7 +14,7 @@ class GeoIP
   MMDB_s m_db;
 
  public:
-  using variant = std::variant<float, std::string>;
+  using variant = std::variant<double, std::string>;
   explicit GeoIP(GeoIPConfiguration const&);
   ~GeoIP();
 

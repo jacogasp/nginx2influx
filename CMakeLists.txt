@@ -21,6 +21,15 @@ find_package(maxminddb CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 
+# Add all warnings
+string(APPEND CMAKE_CXX_FLAGS
+  " -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wcast-qual"
+  " -Wformat=2 -Wundef -Werror=float-equal -Wshadow -Wcast-align -Wunused"
+  " -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wextra-semi "
+  "-Woverloaded-virtual -Wnon-virtual-dtor -Wold-style-cast"
+)
+
+
 add_executable(nginx2influx
   src/main.cpp
   src/config.cpp
