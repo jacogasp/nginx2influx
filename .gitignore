@@ -5,3 +5,4 @@ test.json
 .env
 logs/
 *.conf
+*.mmdb
