@@ -10,9 +10,11 @@ namespace n2i {
 class GeoIP
 {
   GeoIPConfiguration m_config;
+  MMDB_s m_db;
 
  public:
   explicit GeoIP(GeoIPConfiguration const&);
+  ~GeoIP();
 };
 
 } // namespace n2i
