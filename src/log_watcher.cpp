@@ -29,7 +29,7 @@ File open(Path const& path)
 void LogWatcher::start()
 {
   auto const& delay = m_config.watch_delay;
-  spdlog::info("Start watching file {} every {}...", m_config.path.string(),
+  spdlog::info("Start watching file {} every {} ...", m_config.path.string(),
                std::format("{}", delay));
 
   bool from_end = true;
@@ -47,7 +47,7 @@ void LogWatcher::start()
 
 void LogWatcher::stop()
 {
-  spdlog::debug("Stop watching file");
+  spdlog::debug("Stop watching log file ...");
   m_thread.request_stop();
 }
 

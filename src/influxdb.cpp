@@ -105,16 +105,16 @@ InfluxDB::InfluxDB(InfluxDBConfiguration const& config)
 void InfluxDB::start()
 {
   m_batch_thread = std::jthread([this](std::stop_token token) {
-    spdlog::info(
-        "Scheduling batches with {} delay, max size: {}...",
-        std::format("{}", m_config.schedule_delay, m_config.max_batch_size));
+    spdlog::info("Scheduling batches with {} delay, max size: {} ...",
+                 std::format("{}", m_config.schedule_delay),
+                 m_config.max_batch_size);
     process_queue(token);
   });
 }
 
 void InfluxDB::stop()
 {
-  spdlog::debug("Stop influxdb");
+  spdlog::debug("Stop influxdb ...");
   m_batch_thread.request_stop();
 }
 
