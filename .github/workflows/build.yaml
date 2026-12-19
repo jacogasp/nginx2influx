@@ -43,14 +43,12 @@ jobs:
           tmpdir=$(mktemp -d)
           mkdir -p "$tmpdir/nginx2influx"
           cp build/Debug/* build/Release/* "$tmpdir/nginx2influx"
-          tar -czf /tmp/${LINUX_TAR_PACKAGE} -C "$tmpdir" nginx2influx
-          echo $(pwd)
-          ls
+          tar -czf ${LINUX_TAR_PACKAGE} -C "$tmpdir" nginx2influx
           rm -rf "$tmpdir"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         id: artifact-upload-step
         with:
-          name: ${LINUX_TAR_PACKAGE}
-          path: /tmp/${LINUX_TAR_PACKAGE}
+          name: ${{ env.LINUX_TAR_PACKAGE }}
+          path: ${{ env.LINUX_TAR_PACKAGE }}
