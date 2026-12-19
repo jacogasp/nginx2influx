@@ -46,3 +46,5 @@ if(APPLE)
     "-framework Security"
   )
 endif()
+
+set_property(TARGET nginx2influx PROPERTY DEBUG_POSTFIX "_debug")

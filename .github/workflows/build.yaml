@@ -11,6 +11,7 @@ on:
 env:
   VCPKG_ROOT: /home/runner/.vcpkg
   VCPKG_DISABLE_METRICS: on
+  LINUX_TAR_PACKAGE: nginx2influx.Linux-x86_64.tar.gz
 
 jobs:
   build:
@@ -33,5 +34,21 @@ jobs:
       - name: Build
         run: |
           export PATH=$VCPKG_ROOT:$PATH
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
+          cmake -S . -B build -G "Ninja Multi-Config"
+          cmake --build build --parallel --config Debug
+          cmake --build build --parallel --config Release
+
+      - name: Package binaries
+        run: |
+          tmpdir=$(mktemp -d)
+          mkdir -p "$tmpdir/nginx2influx"
+          cp build/Debug/* build/Release/* "$tmpdir/nginx2influx"
+          tar -czf ${LINUX_TAR_PACKAGE} -C "$tmpdir" nginx2influx
+          rm -rf "$tmpdir"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        id: artifact-upload-step
+        with:
+          name: binaries
+          path: ${LINUX_TAR_PACKAGE}
