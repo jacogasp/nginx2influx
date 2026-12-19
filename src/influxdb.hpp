@@ -15,12 +15,10 @@ namespace n2i {
 class InfluxDB
 {
   using Batch = std::vector<std::string>;
-  std::string m_endpoint;
-  std::string m_token;
-  std::string m_database;
-  std::queue<Batch> m_batches{};
-  std::size_t m_batch_size{5};
+  InfluxDBConfiguration m_config;
+  std::queue<Batch> m_batches;
   std::jthread m_batch_thread;
+
   void send(std::string const& body);
   void send_batch(Batch const& batch);
 

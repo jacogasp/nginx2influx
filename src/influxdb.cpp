@@ -98,26 +98,25 @@ std::string prepare_payload(boost::json::object const& o)
 namespace n2i {
 
 InfluxDB::InfluxDB(Configuration const& config)
-    : m_endpoint{config.influxdb.endpoint}
-    , m_token{config.influxdb.token}
-    , m_database{config.influxdb.database}
+    : m_config{config.influxdb}
 {}
 
 void InfluxDB::start()
 {
-  using namespace std::chrono_literals;
   m_batch_thread = std::jthread([this](std::stop_token token) {
+    auto const& schedule_delay = m_config.schedule_delay;
+    std::println("Scheduling batches with delay of '{}'", schedule_delay);
     while (!token.stop_requested()) {
       if (m_batches.empty()) {
-        std::this_thread::sleep_for(1s);
+        std::this_thread::sleep_for(schedule_delay);
         continue;
       }
       auto const& batch = m_batches.front();
-      if (batch.size() == m_batch_size) {
+      if (batch.size() == m_config.max_batch_size) {
         send_batch(batch);
         m_batches.pop();
       }
-      std::this_thread::sleep_for(1s);
+      std::this_thread::sleep_for(schedule_delay);
     }
   });
 }
@@ -130,11 +129,11 @@ void InfluxDB::stop()
 
 void InfluxDB::send(std::string const& body)
 {
-  auto path = std::format("/api/v3/write_lp?db={}", m_database);
+  auto path = std::format("/api/v3/write_lp?db={}", m_config.database);
   std::println("\nSending '{}'", body);
 
-  httplib::Client client{m_endpoint};
-  client.set_bearer_token_auth(m_token);
+  httplib::Client client{m_config.endpoint};
+  client.set_bearer_token_auth(m_config.token);
   auto res = client.Post(path, body, "Content-Type: text/plain");
 
   if (!res) {
@@ -149,18 +148,19 @@ void InfluxDB::send(std::string const& body)
 
 void InfluxDB::send_batch(Batch const& batch)
 {
-  std::println("sending batch of {} items ...", m_batch_size);
+  std::println("sending batch of {} items ...", m_config.max_batch_size);
   auto body = batch | std::views::join_with('\n');
   send(std::format("{:s}", body));
 }
 
 void InfluxDB::dispatch(boost::json::object const& o)
 {
-  auto body = prepare_payload(o);
+  auto const body        = prepare_payload(o);
+  auto const& batch_size = m_config.max_batch_size;
 
   if (m_batches.empty()) {
     std::vector<std::string> new_batch;
-    new_batch.reserve(m_batch_size);
+    new_batch.reserve(batch_size);
     new_batch.push_back(std::move(body));
     m_batches.push(std::move(new_batch));
     return;
@@ -168,11 +168,11 @@ void InfluxDB::dispatch(boost::json::object const& o)
 
   auto& batch = m_batches.front();
   std::println("batch size {}", batch.size());
-  if (batch.size() < m_batch_size) {
+  if (batch.size() < batch_size) {
     batch.push_back(std::move(body));
   } else {
     std::vector<std::string> new_batch;
-    new_batch.reserve(m_batch_size);
+    new_batch.reserve(batch_size);
     new_batch.push_back(std::move(body));
     m_batches.push(std::move(new_batch));
   }

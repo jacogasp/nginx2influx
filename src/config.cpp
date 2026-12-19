@@ -1,5 +1,8 @@
+#include <yaml-cpp/node/node.h>
 #include <yaml-cpp/node/parse.h>
 #include <yaml-cpp/yaml.h>
+#include <chrono>
+#include <cstddef>
 #include <format>
 #include <fstream>
 #include <stdexcept>
@@ -54,17 +57,60 @@ inline std::string get_influxdb_database(YAML::Node const& node)
   return database;
 }
 
+inline std::optional<std::size_t>
+maybe_influxdb_max_batch_size(YAML::Node const& node)
+{
+  auto constexpr key = "max_batch_size";
+  auto const& value  = node[key];
+  std::size_t batch_size;
+
+  if (!value.IsDefined()) {
+    return std::nullopt;
+  }
+
+  if (value.IsNull()) {
+    throw std::runtime_error(std::format("key '{}' cannot be empty", key));
+  }
+
+  return value.as<std::size_t>();
+}
+
+inline std::optional<std::chrono::milliseconds>
+maybe_influxdb_schedule_delay(YAML::Node const& node)
+{
+  auto constexpr key = "schedule_delay_millis";
+  auto const& value  = node[key];
+
+  if (!value.IsDefined()) {
+    return std::nullopt;
+  }
+
+  if (value.IsNull()) {
+    throw std::runtime_error(std::format("key '{}' cannot be empty", key));
+  }
+
+  auto delay = value.as<int>();
+  return std::chrono::milliseconds{delay};
+}
+
 } // namespace
 
 namespace n2i {
 
 InfluxDBConfiguration load_influx_configuration(YAML::Node const& node)
 {
-  return {
+  InfluxDBConfiguration influx{
       .endpoint = load_influxdb_endpoint(node),
       .token    = load_influxdb_token(node),
       .database = get_influxdb_database(node) //
   };
+  if (auto max_batch_size = maybe_influxdb_max_batch_size(node)) {
+    influx.max_batch_size = *max_batch_size;
+  }
+  if (auto schedule_delay = maybe_influxdb_schedule_delay(node)) {
+    influx.schedule_delay = *schedule_delay;
+  }
+  return influx;
 }
 
 Configuration load_configuration(std::istream& is)
