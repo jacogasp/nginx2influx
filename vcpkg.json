@@ -1,4 +1,4 @@
 {
   "name": "nginx2influx",
-  "dependencies": ["boost-program-options"]
+  "dependencies": ["boost-json", "boost-program-options", "cpp-httplib"]
 }

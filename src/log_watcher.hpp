@@ -1,3 +1,6 @@
+#ifndef N2I_LOG_WATCHER_HPP
+#define N2I_LOG_WATCHER_HPP
+
 #include <filesystem>
 #include <functional>
 
@@ -25,3 +28,5 @@ private:
 };
 
 } // namespace n2i
+
+#endif
