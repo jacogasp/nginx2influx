@@ -1,0 +1,28 @@
+services:
+  nginx:
+    image: nginx:stable
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./logs/:/var/log/nginx/
+    ports:
+      - 8888:80
+  influxdb:
+    image: influxdb:3-core
+    environment:
+      INFLUXDB3_NODE_ID: 0
+      INFLUXDB3_OBJECT_STORE: memory
+      INFLUXDB3_AUTH_TOKEN: apiv3_xTWCgd6zd6RPfVqx5s61QDyT8FvwUqA0Y9UOae6lKQZyTN7srcRc035eVgx7uT4HqFUiJk1fqa-La7OuO-OO-g
+    ports:
+      - 8181:8181
+
+  grafana:
+    image: grafana/grafana
+    volumes:
+      - grafana:/var/lib/grafana
+    ports:
+      - 3000:3000
+
+volumes:
+  influxdb:
+  grafana:
