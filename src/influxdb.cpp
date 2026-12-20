@@ -139,7 +139,7 @@ std::string InfluxDB::make_measurement(boost::json::object const& o) const
   auto tags   = m_config.tags | transform;
   auto values = m_config.values | transform;
   std::string_view tags_s{tags.begin(), tags.end()};
-  std::string_view values_s{tags.begin(), tags.end()};
+  std::string_view values_s{values.begin(), values.end()};
   auto const& measurement = m_config.measurement_name;
   return std::format("{:s},{:s} {:s} {:d}", measurement, tags_s, values_s, ts);
 }
