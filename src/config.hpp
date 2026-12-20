@@ -37,6 +37,7 @@ struct LogWatcherConfiguration
 struct GeoIPConfiguration
 {
   Path db_path;
+  std::vector<std::pair<std::string, std::string>> paths;
 };
 
 struct Configuration

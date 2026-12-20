@@ -44,6 +44,11 @@ inline auto not_sequence_error(std::string_view key)
   return std::runtime_error(std::format("key '{}' must be a sequence", key));
 }
 
+inline auto not_map_error(std::string_view key)
+{
+  return std::runtime_error(std::format("key '{}' must be a map", key));
+}
+
 inline int load_influxdb_version(YAML::Node const& node)
 {
   auto constexpr key = "version";
@@ -306,6 +311,26 @@ inline n2i::Path load_geo_ip_path(YAML::Node const& node)
   return path;
 }
 
+inline auto load_geo_ip_paths(YAML::Node const& node)
+{
+  auto constexpr key = "paths";
+  auto const& value  = node[key];
+
+  if (!value.IsDefined()) {
+    throw undefined_section_error(key);
+  }
+  if (!value.IsMap()) {
+    throw not_map_error(key);
+  }
+  std::vector<std::pair<std::string, std::string>> paths;
+  paths.reserve(value.size());
+  for (auto&& el : value) {
+    paths.push_back(
+        {el.first.as<std::string>(""), el.second.as<std::string>("")});
+  }
+  return paths;
+}
+
 } // namespace
 
 namespace n2i {
@@ -366,7 +391,10 @@ GeoIPConfiguration load_geo_ip_configuration(YAML::Node const& root)
   if (node.IsNull()) {
     throw null_section_error(key);
   }
-  return {.db_path = load_geo_ip_path(node)};
+  return {
+      .db_path = load_geo_ip_path(node), //
+      .paths   = load_geo_ip_paths(node) //
+  };
 }
 
 Configuration load_configuration(std::istream& is)

@@ -3,6 +3,7 @@
 #include <boost/json/serialize.hpp>
 #include <boost/json/value.hpp>
 #include <spdlog/spdlog.h>
+#include <algorithm>
 #include <filesystem>
 #include <format>
 #include <ranges>
@@ -62,21 +63,20 @@ get_value(MMDB_lookup_result_s& result, std::vector<std::string> const& path)
     spdlog::error("libmaxminddb: patch matched but no data retrieved");
   }
 
-  switch (data.type) {
-  case MMDB_DATA_TYPE_UTF8_STRING:
-    return std::string{data.utf8_string, data.data_size};
-
-  case MMDB_DATA_TYPE_FLOAT:
-    return data.float_value;
-  default:
-    spdlog::error("libmaxminddb: data type {} not supported", data.type);
-    return std::nullopt;
+  if (status == MMDB_SUCCESS && data.has_data) {
+    switch (data.type) {
+    case MMDB_DATA_TYPE_UTF8_STRING:
+      return std::string{data.utf8_string, data.data_size};
+    case MMDB_DATA_TYPE_DOUBLE:
+      return data.double_value;
+    default:
+      spdlog::error("MMDB_DATA_TYPE '{}' not supported", data.type);
+      return std::nullopt;
+    }
   }
 
-  if (status == MMDB_SUCCESS && data.has_data
-      && data.type == MMDB_DATA_TYPE_UTF8_STRING) {
-    return std::string{data.utf8_string, data.data_size};
-  }
+  spdlog::error("libmaxminddb: {}", MMDB_strerror(status));
+  return std::nullopt;
 }
 
 } // namespace
@@ -143,9 +143,18 @@ boost::json::object GeoIP::query_ip(std::string_view ip_addr) const
 
   VariantToJSON to_json{obj};
 
-  to_json("city", get_value(result, {"city", "names", "en"}));
-  to_json("country_code", get_value(result, {"country", "iso_code"}));
-  to_json("continent", get_value(result, {"continent", "names", "en"}));
+  auto const to_string = [](auto&& seq) {
+    return std::string{seq.begin(), seq.end()};
+  };
+
+  std::ranges::for_each(m_config.paths, [&](auto&& el) {
+    auto const& key  = el.first;
+    auto const& path = el.second;
+    auto const args  = path | std::views::split(' ')
+                    | std::views::transform(to_string)
+                    | std::ranges::to<std::vector<std::string>>();
+    to_json(key, get_value(result, args));
+  });
 
   spdlog::debug("geo ip info: {}", boost::json::serialize(obj));
   return obj;
