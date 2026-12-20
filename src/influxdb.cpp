@@ -105,9 +105,13 @@ void InfluxDB::start()
                  "queue size: {} ...",
                  delay_s, m_config.max_batch_size,
                  m_config.max_batch_queue_size);
-    auto const tags   = std::format("{}", m_config.tags);
-    auto const values = std::format("{}", m_config.values);
-    spdlog::debug("Influxdb tags: {}, values: {}", tags, values);
+    auto const tags =
+        m_config.tags | std::views::join_with(std::string_view{", "});
+    auto const values =
+        m_config.values | std::views::join_with(std::string_view{", "});
+    std::string tags_s{tags.begin(), tags.end()};
+    std::string values_s{values.begin(), values.end()};
+    spdlog::debug("Influxdb tags: '[{}]', values: '[{}]'", tags_s, values_s);
     process_queue(token);
   });
 }
