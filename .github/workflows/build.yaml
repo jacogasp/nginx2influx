@@ -17,7 +17,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-         image: debian:13
+      image: debian:13
 
     steps:
       - name: Checkout
@@ -26,7 +26,7 @@ jobs:
       - name: Install build tools
         run: |
           apt-get update
-          apt-get install -y git build-essential cmake curl zip unzip tar
+          apt-get install -y git build-essential cmake ninja-build curl zip unzip tar
 
       - name: Install vcpkg
         run: |
