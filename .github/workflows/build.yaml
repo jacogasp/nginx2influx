@@ -26,7 +26,8 @@ jobs:
       - name: Install build tools
         run: |
           apt-get update
-          apt-get install -y git build-essential cmake ninja-build curl zip unzip tar
+          apt-get install -y \
+            git build-essential cmake ninja-build curl zip unzip tar pkg-config
 
       - name: Install vcpkg
         run: |
