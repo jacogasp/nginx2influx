@@ -17,7 +17,7 @@ class InfluxDB
 {
   using Batch = std::vector<std::string>;
   static constexpr std::array<char const*, 2> s_write_paths{
-      "/api/v2/write?org={}&bucket={}&precision=ms", "/api/v3/write_lp?db={}"};
+      "/api/v2/write?org={}&bucket={}", "/api/v3/write_lp?db={}"};
 
   InfluxDBConfiguration m_config;
   std::string m_path;

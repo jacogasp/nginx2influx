@@ -85,7 +85,7 @@ std::string prepare_payload(boost::json::object const& o)
 {
   auto constexpr measure = "measure";
   auto constexpr ts_key  = "timestamp";
-  auto ts{static_cast<int>(o.at(ts_key).get_double())};
+  auto ts{static_cast<long long>(o.at(ts_key).get_double() * 1E9)}; // ns
   Projector proj{o};
   auto const has_value = [](Pair const& v) { return v.second.has_value(); };
   Formatter formatter{};
@@ -157,7 +157,8 @@ void InfluxDB::send(std::string const& body)
   httplib::Client client{m_config.endpoint};
   client.set_bearer_token_auth(m_config.token);
   auto res = client.Post(m_path, body, "Content-Type: text/plain");
-
+  spdlog::debug("Writing to {}{}, body size {} bytes\n{}", m_config.endpoint,
+                m_path, body.size() * sizeof(char), body);
   if (!res) {
     auto const error = res.error();
     spdlog::error("HTTP error: {}", httplib::to_string(error));
