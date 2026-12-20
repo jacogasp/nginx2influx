@@ -24,6 +24,7 @@ class InfluxDB
   std::queue<Batch> m_batch_queue;
   std::jthread m_batch_thread;
 
+  std::string make_measurement(boost::json::object const& o) const;
   void process_queue(std::stop_token token);
   void send_batch(Batch const& batch);
   void send(std::string const& body);

@@ -12,12 +12,17 @@ namespace n2i {
 
 struct InfluxDBConfiguration
 {
+  using Tags   = std::vector<std::string>;
+  using Values = std::vector<std::string>;
+
   int version{2};
   std::string endpoint;
   std::string organization;
   std::string token;
   std::string database;
   std::string measurement_name{"nginx2influx"};
+  Tags tags;
+  Values values;
   std::size_t max_batch_size{5};
   std::size_t max_batch_queue_size{50};
   std::chrono::milliseconds schedule_delay{1000};

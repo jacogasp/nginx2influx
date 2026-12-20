@@ -39,6 +39,11 @@ inline auto null_section_error(std::string_view section)
       std::format("section '{}' cannot be empty", section));
 }
 
+inline auto not_sequence_error(std::string_view key)
+{
+  return std::runtime_error(std::format("key '{}' must be a sequence", key));
+}
+
 inline int load_influxdb_version(YAML::Node const& node)
 {
   auto constexpr key = "version";
@@ -119,7 +124,7 @@ inline std::string load_influxdb_database(YAML::Node const& node)
   return database;
 }
 
-inline std::string load_influxdb_measure_name(YAML::Node const& node)
+inline std::string load_influxdb_measurement_name(YAML::Node const& node)
 {
   auto constexpr key = "measure_name";
   auto const& value  = node[key];
@@ -131,6 +136,48 @@ inline std::string load_influxdb_measure_name(YAML::Node const& node)
     return default_conf.influxdb.measurement_name;
   }
   return measure_name;
+}
+
+inline n2i::InfluxDBConfiguration::Tags
+load_influxdb_tags(YAML::Node const& node)
+{
+  auto constexpr key = "tags";
+  auto const& value  = node[key];
+  if (!value.IsDefined()) {
+    throw undefined_key_error(key);
+  }
+
+  if (!value.IsSequence()) {
+    throw not_sequence_error(key);
+  }
+
+  n2i::InfluxDBConfiguration::Tags tags;
+  tags.reserve(value.size());
+  for (auto&& n : value) {
+    tags.push_back(n.as<std::string>(""));
+  }
+  return tags;
+}
+
+inline n2i::InfluxDBConfiguration::Values
+load_influxdb_values(YAML::Node const& node)
+{
+  auto constexpr key = "tags";
+  auto const& value  = node[key];
+  if (!value.IsDefined()) {
+    throw undefined_key_error(key);
+  }
+
+  if (!value.IsSequence()) {
+    throw not_sequence_error(key);
+  }
+
+  n2i::InfluxDBConfiguration::Values values;
+  values.reserve(value.size());
+  for (auto&& n : value) {
+    values.push_back(n.as<std::string>(""));
+  }
+  return values;
 }
 
 inline std::size_t load_influxdb_max_batch_size(YAML::Node const& node)
@@ -277,7 +324,9 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
       .organization         = load_influxdb_organization(node),
       .token                = load_influxdb_token(node),
       .database             = load_influxdb_database(node),
-      .measurement_name         = load_influxdb_measure_name(node),
+      .measurement_name     = load_influxdb_measurement_name(node),
+      .tags                 = load_influxdb_tags(node),
+      .values               = load_influxdb_values(node),
       .max_batch_size       = load_influxdb_max_batch_size(node),
       .max_batch_queue_size = load_influxdb_max_queue_size(node),
       .schedule_delay       = load_influxdb_schedule_delay(node) //

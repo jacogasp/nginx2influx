@@ -80,30 +80,6 @@ class Formatter
   }
 };
 
-std::string make_measure(std::string_view measure, boost::json::object const& o)
-{
-  auto constexpr ts_key = "timestamp";
-  auto ts{static_cast<long long>(o.at(ts_key).get_double() * 1E9)}; // ns
-  Projector proj{o};
-  auto const has_value = [](Pair const& v) { return v.second.has_value(); };
-  Formatter formatter{};
-
-  auto transform = std::views::transform(proj)           //
-                 | std::views::filter(has_value)         //
-                 | std::views::transform(formatter)      //
-                 | std::views::join_with(',')            //
-                 | std::ranges::to<std::vector<char>>(); //
-
-  std::array tags_keys{"remote_addr", "request"};
-  std::array values_keys{"status", "http_user_agent", "country_code", "city",
-                         "continent"};
-  auto tags   = tags_keys | transform;
-  auto values = values_keys | transform;
-  std::string_view tags_s{tags.begin(), tags.end()};
-  std::string_view values_s{tags.begin(), tags.end()};
-  return std::format("{:s},{:s} {:s} {:d}", measure, tags_s, values_s, ts);
-}
-
 } // namespace
 
 namespace n2i {
@@ -129,6 +105,9 @@ void InfluxDB::start()
                  "queue size: {} ...",
                  delay_s, m_config.max_batch_size,
                  m_config.max_batch_queue_size);
+    auto const tags   = std::format("{}", m_config.tags);
+    auto const values = std::format("{}", m_config.values);
+    spdlog::debug("Influxdb tags: {}, values: {}", tags, values);
     process_queue(token);
   });
 }
@@ -137,6 +116,28 @@ void InfluxDB::stop()
 {
   spdlog::debug("Stop influxdb ...");
   m_batch_thread.request_stop();
+}
+
+std::string InfluxDB::make_measurement(boost::json::object const& o) const
+{
+  auto constexpr ts_key = "timestamp";
+  auto ts{static_cast<long long>(o.at(ts_key).get_double() * 1E9)}; // ns
+  Projector proj{o};
+  auto const has_value = [](Pair const& v) { return v.second.has_value(); };
+  Formatter formatter{};
+
+  auto transform = std::views::transform(proj)           //
+                 | std::views::filter(has_value)         //
+                 | std::views::transform(formatter)      //
+                 | std::views::join_with(',')            //
+                 | std::ranges::to<std::vector<char>>(); //
+
+  auto tags   = m_config.tags | transform;
+  auto values = m_config.values | transform;
+  std::string_view tags_s{tags.begin(), tags.end()};
+  std::string_view values_s{tags.begin(), tags.end()};
+  auto const& measurement = m_config.measurement_name;
+  return std::format("{:s},{:s} {:s} {:d}", measurement, tags_s, values_s, ts);
 }
 
 void InfluxDB::process_queue(std::stop_token token)
@@ -185,7 +186,7 @@ void InfluxDB::send_batch(Batch const& batch)
 void InfluxDB::dispatch(boost::json::object const& o)
 {
   spdlog::debug("{}", boost::json::serialize(o));
-  auto const body            = make_measure(m_config.measurement_name, o);
+  auto const body            = make_measurement(o);
   auto const& max_batch_size = m_config.max_batch_size;
 
   if (m_batch_queue.empty()) {
