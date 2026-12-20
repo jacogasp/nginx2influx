@@ -5,7 +5,6 @@
 #include <spdlog/spdlog.h>
 #include <array>
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <ranges>
@@ -88,16 +87,21 @@ std::string make_measure(std::string_view measure, boost::json::object const& o)
   Projector proj{o};
   auto const has_value = [](Pair const& v) { return v.second.has_value(); };
   Formatter formatter{};
-  auto transform = std::views::transform(proj) //
-                 | std::views::filter(has_value)
-                 | std::views::transform(formatter)
-                 | std::views::join_with(',');
+
+  auto transform = std::views::transform(proj)           //
+                 | std::views::filter(has_value)         //
+                 | std::views::transform(formatter)      //
+                 | std::views::join_with(',')            //
+                 | std::ranges::to<std::vector<char>>(); //
+
   std::array tags_keys{"remote_addr", "request"};
   std::array values_keys{"status", "http_user_agent", "country_code", "city",
                          "continent"};
   auto tags   = tags_keys | transform;
   auto values = values_keys | transform;
-  return std::format("{:s},{:s} {:s} {:d}", measure, tags, values, ts);
+  std::string_view tags_s{tags.begin(), tags.end()};
+  std::string_view values_s{tags.begin(), tags.end()};
+  return std::format("{:s},{:s} {:s} {:d}", measure, tags_s, values_s, ts);
 }
 
 } // namespace
@@ -171,7 +175,10 @@ void InfluxDB::send(std::string const& body)
 void InfluxDB::send_batch(Batch const& batch)
 {
   spdlog::info("Send batch of {} elements", batch.size());
-  auto body = batch | std::views::join_with('\n');
+  auto view = batch                                 //
+            | std::views::join_with('\n')           //
+            | std::ranges::to<std::vector<char>>(); //
+  std::string body{view.begin(), view.end()};
   send(std::format("{:s}", body));
 }
 
