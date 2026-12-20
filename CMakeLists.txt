@@ -18,6 +18,7 @@ project(Nginx2Influx)
 find_package(Boost COMPONENTS json CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
 find_package(maxminddb CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 
@@ -43,10 +44,12 @@ add_executable(nginx2influx
 target_link_libraries(nginx2influx PRIVATE
   Boost::json
   httplib::httplib
-  spdlog::spdlog
   maxminddb::maxminddb
+  spdlog::spdlog
   yaml-cpp::yaml-cpp
 )
+
+target_compile_definitions(nginx2influx PRIVATE CPPHTTPLIB_OPENSSL_SUPPORT)
 
 if(APPLE)
   target_link_libraries(nginx2influx PRIVATE

@@ -27,7 +27,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y \
-            git build-essential cmake ninja-build curl zip unzip tar pkg-config
+            git build-essential cmake ninja-build curl zip unzip tar pkg-config linux-libc-dev
 
       - name: Install vcpkg
         run: |

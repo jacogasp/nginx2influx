@@ -2,7 +2,7 @@
   "name": "nginx2influx",
   "dependencies": [
     "boost-json",
-    "cpp-httplib",
+    { "name": "cpp-httplib", "features": ["openssl"] },
     "libmaxminddb",
     "spdlog",
     "yaml-cpp"
