@@ -81,10 +81,9 @@ class Formatter
   }
 };
 
-std::string prepare_payload(boost::json::object const& o)
+std::string make_measure(std::string_view measure, boost::json::object const& o)
 {
-  auto constexpr measure = "measure";
-  auto constexpr ts_key  = "timestamp";
+  auto constexpr ts_key = "timestamp";
   auto ts{static_cast<long long>(o.at(ts_key).get_double() * 1E9)}; // ns
   Projector proj{o};
   auto const has_value = [](Pair const& v) { return v.second.has_value(); };
@@ -179,7 +178,7 @@ void InfluxDB::send_batch(Batch const& batch)
 void InfluxDB::dispatch(boost::json::object const& o)
 {
   spdlog::debug("{}", boost::json::serialize(o));
-  auto const body            = prepare_payload(o);
+  auto const body            = make_measure(m_config.measure_name, o);
   auto const& max_batch_size = m_config.max_batch_size;
 
   if (m_batch_queue.empty()) {

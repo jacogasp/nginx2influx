@@ -119,6 +119,20 @@ inline std::string load_influxdb_database(YAML::Node const& node)
   return database;
 }
 
+inline std::string load_influxdb_measure_name(YAML::Node const& node)
+{
+  auto constexpr key = "measure_name";
+  auto const& value  = node[key];
+  if (!value.IsDefined() || value.IsNull()) {
+    return default_conf.influxdb.measure_name;
+  }
+  auto measure_name = value.as<std::string>("");
+  if (measure_name.empty()) {
+    return default_conf.influxdb.measure_name;
+  }
+  return measure_name;
+}
+
 inline std::size_t load_influxdb_max_batch_size(YAML::Node const& node)
 {
   auto constexpr key = "max_batch_size";
@@ -263,6 +277,7 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
       .organization         = load_influxdb_organization(node),
       .token                = load_influxdb_token(node),
       .database             = load_influxdb_database(node),
+      .measure_name         = load_influxdb_measure_name(node),
       .max_batch_size       = load_influxdb_max_batch_size(node),
       .max_batch_queue_size = load_influxdb_max_queue_size(node),
       .schedule_delay       = load_influxdb_schedule_delay(node) //
