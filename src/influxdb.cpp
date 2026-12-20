@@ -185,7 +185,7 @@ void InfluxDB::send_batch(Batch const& batch)
 void InfluxDB::dispatch(boost::json::object const& o)
 {
   spdlog::debug("{}", boost::json::serialize(o));
-  auto const body            = make_measure(m_config.measure_name, o);
+  auto const body            = make_measure(m_config.measurement_name, o);
   auto const& max_batch_size = m_config.max_batch_size;
 
   if (m_batch_queue.empty()) {
