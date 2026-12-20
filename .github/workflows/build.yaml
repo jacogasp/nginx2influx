@@ -9,13 +9,15 @@ on:
       - main
 
 env:
-  VCPKG_ROOT: /home/runner/.vcpkg
+  VCPKG_ROOT: ~/.vcpkg
   VCPKG_DISABLE_METRICS: on
   LINUX_TAR_PACKAGE: nginx2influx.Linux-x86_64.tar.gz
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+         image: debian:13
 
     steps:
       - name: Checkout
@@ -23,8 +25,8 @@ jobs:
 
       - name: Install build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake
+          apt-get update
+          apt-get install -y git build-essential cmake curl zip unzip tar
 
       - name: Install vcpkg
         run: |
