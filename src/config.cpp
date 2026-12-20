@@ -2,6 +2,7 @@
 #include <spdlog/spdlog.h>
 #include <yaml-cpp/node/node.h>
 #include <yaml-cpp/node/parse.h>
+#include <yaml-cpp/node/type.h>
 #include <yaml-cpp/yaml.h>
 #include <chrono>
 #include <cstddef>
@@ -38,6 +39,44 @@ inline auto null_section_error(std::string_view section)
       std::format("section '{}' cannot be empty", section));
 }
 
+inline int load_influxdb_version(YAML::Node const& node)
+{
+  auto constexpr key = "version";
+  auto const& value  = node[key];
+
+  if (!value.IsDefined()) {
+    throw undefined_key_error(key);
+  }
+
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
+
+  if (!value.IsScalar()) {
+    throw std::runtime_error("key '{}' must be an integer");
+  }
+
+  int version = value.as<int>();
+  if (version != 2 && version != 3) {
+    throw std::runtime_error(
+        "influxdb version '{}' not supported. Supported versions: 2, 3");
+  }
+  return version;
+}
+
+inline std::string load_influxdb_organization(YAML::Node const& node)
+{
+  auto constexpr key = "organization";
+  auto const& value  = node[key];
+  if (!value.IsDefined()) {
+    return "";
+  }
+  if (value.IsNull()) {
+    throw empty_key_error(key);
+  }
+  return value.as<std::string>("");
+}
+
 inline std::string load_influxdb_token(YAML::Node const& node)
 {
   auto constexpr key = "token";
@@ -49,9 +88,6 @@ inline std::string load_influxdb_token(YAML::Node const& node)
   }
   token = token_node.as<std::string>("");
 
-  if (!token.starts_with("apiv3_")) {
-    throw std::runtime_error(std::format("'{}' must start with 'apiv3_'", key));
-  }
   return token;
 }
 
@@ -222,7 +258,9 @@ InfluxDBConfiguration load_influx_configuration(YAML::Node const& root)
   }
 
   InfluxDBConfiguration influx{
+      .version              = load_influxdb_version(node),
       .endpoint             = load_influxdb_endpoint(node),
+      .organization         = load_influxdb_organization(node),
       .token                = load_influxdb_token(node),
       .database             = load_influxdb_database(node),
       .max_batch_size       = load_influxdb_max_batch_size(node),

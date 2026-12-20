@@ -107,7 +107,16 @@ namespace n2i {
 
 InfluxDB::InfluxDB(InfluxDBConfiguration const& config)
     : m_config{config}
-{}
+{
+  if (config.version == 2) {
+    auto const& p = InfluxDB::s_write_paths[0];
+    m_path        = std::format(p, config.organization, config.database);
+  }
+  if (config.version == 3) {
+    auto const& p = InfluxDB::s_write_paths[1];
+    m_path        = std::format(p, config.database);
+  }
+}
 
 void InfluxDB::start()
 {
@@ -147,12 +156,11 @@ void InfluxDB::send(std::string const& body)
 {
   httplib::Client client{m_config.endpoint};
   client.set_bearer_token_auth(m_config.token);
-  auto path = std::format("/api/v3/write_lp?db={}", m_config.database);
-  auto res  = client.Post(path, body, "Content-Type: text/plain");
+  auto res = client.Post(m_path, body, "Content-Type: text/plain");
 
   if (!res) {
     auto const error = res.error();
-    spdlog::error("HTTP error {}", httplib::to_string(error));
+    spdlog::error("HTTP error: {}", httplib::to_string(error));
     return;
   }
 

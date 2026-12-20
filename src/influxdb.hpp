@@ -3,6 +3,7 @@
 
 #include <boost/json/object.hpp>
 
+#include <array>
 #include <queue>
 #include <stop_token>
 #include <string>
@@ -10,13 +11,16 @@
 #include <vector>
 
 #include "config.hpp"
-
 namespace n2i {
 
 class InfluxDB
 {
   using Batch = std::vector<std::string>;
+  static constexpr std::array<char const*, 2> s_write_paths{
+      "/api/v2/write?org={}&bucket={}&precision=ms", "/api/v3/write_lp?db={}"};
+
   InfluxDBConfiguration m_config;
+  std::string m_path;
   std::queue<Batch> m_batch_queue;
   std::jthread m_batch_thread;
 

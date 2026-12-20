@@ -12,7 +12,9 @@ namespace n2i {
 
 struct InfluxDBConfiguration
 {
+  int version{2};
   std::string endpoint;
+  std::string organization;
   std::string token;
   std::string database;
   std::size_t max_batch_size{5};
