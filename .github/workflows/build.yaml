@@ -9,7 +9,7 @@ on:
       - main
 
 env:
-  VCPKG_ROOT: ~/.vcpkg
+  VCPKG_ROOT: /opt/vcpkg
   VCPKG_DISABLE_METRICS: on
   LINUX_TAR_PACKAGE: nginx2influx.Linux-x86_64.tar.gz
 
