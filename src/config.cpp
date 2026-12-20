@@ -162,7 +162,7 @@ load_influxdb_tags(YAML::Node const& node)
 inline n2i::InfluxDBConfiguration::Values
 load_influxdb_values(YAML::Node const& node)
 {
-  auto constexpr key = "tags";
+  auto constexpr key = "values";
   auto const& value  = node[key];
   if (!value.IsDefined()) {
     throw undefined_key_error(key);
