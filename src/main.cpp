@@ -44,11 +44,17 @@ class Dispatcher
   void operator()(std::string_view sv)
   {
     if (auto maybe_obj = m_parser(sv)) {
-      auto& obj           = *maybe_obj;
-      auto const& ip_addr = obj["remote_addr"].as_string();
-      auto const ip_data  = m_geo_ip.query_ip(ip_addr);
-      for (auto&& [key, value] : ip_data) {
-        obj.insert_or_assign(key, value);
+      auto& obj             = *maybe_obj;
+      auto constexpr ip_key = "remote_addr";
+      if (obj.contains(ip_key)) {
+        auto const& ip_addr = obj["remote_addr"].as_string();
+        auto const ip_data  = m_geo_ip.query_ip(ip_addr);
+        for (auto&& [key, value] : ip_data) {
+          obj.insert_or_assign(key, value);
+        }
+      } else {
+        spdlog::warn("ip address key '{}' not found, skip geo ip lookup",
+                     ip_key);
       }
       m_influxdb.dispatch(obj);
     }
