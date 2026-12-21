@@ -5,13 +5,14 @@
 
 #include <array>
 #include <condition_variable>
-#include <queue>
 #include <stop_token>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "config.hpp"
+#include "queue.hpp"
+
 namespace n2i {
 
 class InfluxDB
@@ -22,7 +23,7 @@ class InfluxDB
 
   InfluxDBConfiguration m_config;
   std::string m_path;
-  std::queue<Batch> m_batch_queue;
+  n2i::queue<Batch> m_batch_queue;
   std::jthread m_batch_thread;
   std::condition_variable_any m_wake;
   std::mutex m_wait_mutex;

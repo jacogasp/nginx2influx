@@ -46,6 +46,7 @@ add_executable(nginx2influx
   src/log_parser.cpp
   src/log_watcher.cpp
   src/types.cpp
+  src/queue.cpp
 )
 
 target_link_libraries(nginx2influx PRIVATE

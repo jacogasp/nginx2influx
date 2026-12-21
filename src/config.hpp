@@ -4,6 +4,7 @@
 #include <chrono>
 #include <istream>
 #include <string>
+#include <vector>
 
 #include "types.hpp"
 #include <spdlog/common.h>
@@ -38,6 +39,7 @@ struct GeoIPConfiguration
 {
   Path db_path;
   std::vector<std::pair<std::string, std::string>> paths;
+  std::vector<std::string> ip_matchers;
 };
 
 struct Configuration

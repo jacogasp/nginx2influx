@@ -331,6 +331,21 @@ inline auto load_geo_ip_paths(YAML::Node const& node)
   return paths;
 }
 
+inline auto load_geo_ip_ip_matchers(YAML::Node const& node)
+{
+  auto constexpr key = "ip_matchers";
+  auto const& value  = node[key];
+  if (!value.IsSequence()) {
+    throw std::runtime_error("key '{}' must be a list of strings");
+  }
+  std::vector<std::string> matchers;
+  matchers.reserve(value.size());
+  for (auto&& n : value) {
+    matchers.push_back(n.as<std::string>(""));
+  };
+  return matchers;
+}
+
 } // namespace
 
 namespace n2i {
@@ -392,8 +407,9 @@ GeoIPConfiguration load_geo_ip_configuration(YAML::Node const& root)
     throw null_section_error(key);
   }
   return {
-      .db_path = load_geo_ip_path(node), //
-      .paths   = load_geo_ip_paths(node) //
+      .db_path     = load_geo_ip_path(node),       //
+      .paths       = load_geo_ip_paths(node),      //
+      .ip_matchers = load_geo_ip_ip_matchers(node) //
   };
 }
 
