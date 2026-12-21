@@ -31,10 +31,12 @@ inline std::string escape_string(std::string const& value)
 class Projector
 {
   boost::json::object m_object;
+  bool m_quote_strings;
 
  public:
-  explicit Projector(boost::json::object o)
+  Projector(boost::json::object o, bool quote_strings)
       : m_object{std::move(o)}
+      , m_quote_strings{quote_strings}
   {}
 
   Pair operator()(std::string_view key)
@@ -55,10 +57,13 @@ class Projector
       return Pair{key, value.get_double()};
     case boost::json::kind::string: {
       auto s{escape_string(std::string{value.get_string()})};
+      if (m_quote_strings) {
+        s = std::format("\"{}\"", s);
+      }
       if (s.empty()) {
         return Pair{key, std::nullopt};
       }
-      return Pair{key, std::format("\"{}\"", s)};
+      return Pair{key, s};
     }
     default:
       return Pair{key, std::nullopt};
@@ -126,18 +131,21 @@ std::string InfluxDB::make_measurement(boost::json::object const& o) const
 {
   auto constexpr ts_key = "timestamp";
   auto ts{static_cast<long long>(o.at(ts_key).get_double() * 1E9)}; // ns
-  Projector proj{o};
+  Projector tags_projector{o, false};
+  Projector values_projector{o, true};
   auto const has_value = [](Pair const& v) { return v.second.has_value(); };
   Formatter formatter{};
 
-  auto transform = std::views::transform(proj)           //
-                 | std::views::filter(has_value)         //
-                 | std::views::transform(formatter)      //
-                 | std::views::join_with(',')            //
-                 | std::ranges::to<std::vector<char>>(); //
+  auto make_transform = [&](auto&& projector) {
+    return std::views::transform(projector)      //
+         | std::views::filter(has_value)         //
+         | std::views::transform(formatter)      //
+         | std::views::join_with(',')            //
+         | std::ranges::to<std::vector<char>>(); //
+  };
 
-  auto tags   = m_config.tags | transform;
-  auto values = m_config.values | transform;
+  auto tags   = m_config.tags | make_transform(tags_projector);
+  auto values = m_config.values | make_transform(values_projector);
   std::string_view tags_s{tags.begin(), tags.end()};
   std::string_view values_s{values.begin(), values.end()};
   auto const& measurement = m_config.measurement_name;
