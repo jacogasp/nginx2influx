@@ -43,13 +43,15 @@ class Dispatcher
   {}
   void operator()(std::string_view sv)
   {
-    auto obj            = m_parser(sv);
-    auto const& ip_addr = obj["remote_addr"].as_string();
-    auto const ip_data  = m_geo_ip.query_ip(ip_addr);
-    for (auto&& [key, value] : ip_data) {
-      obj.insert_or_assign(key, value);
+    if (auto maybe_obj = m_parser(sv)) {
+      auto& obj           = *maybe_obj;
+      auto const& ip_addr = obj["remote_addr"].as_string();
+      auto const ip_data  = m_geo_ip.query_ip(ip_addr);
+      for (auto&& [key, value] : ip_data) {
+        obj.insert_or_assign(key, value);
+      }
+      m_influxdb.dispatch(obj);
     }
-    m_influxdb.dispatch(obj);
   }
 };
 
