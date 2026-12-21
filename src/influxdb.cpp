@@ -197,18 +197,19 @@ bool InfluxDB::send(std::string const& body)
 
 bool InfluxDB::send_batch(Batch const& batch)
 {
-  spdlog::info("send batch of {} elements, queue size {}", batch.size(),
-               m_batch_queue.size());
   auto view = batch                                 //
             | std::views::join_with('\n')           //
             | std::ranges::to<std::vector<char>>(); //
   std::string body{view.begin(), view.end()};
+  spdlog::info("Send batch of {} elements, body size: {} bytes, queue size: {}",
+               batch.size(), body.size() * sizeof(char),
+               m_batch_queue.size() - 1);
   return send(std::format("{:s}", body));
 }
 
 void InfluxDB::flush()
 {
-  spdlog::info("flushing queue ...");
+  spdlog::info("Flushing queue ...");
   while (!m_batch_queue.empty()) {
     send_batch(m_batch_queue.front());
     m_batch_queue.pop();
