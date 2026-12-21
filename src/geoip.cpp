@@ -160,4 +160,9 @@ boost::json::object GeoIP::query_ip(std::string_view ip_addr) const
   return obj;
 }
 
+GeoIPConfiguration const& GeoIP::config() const
+{
+  return m_config;
+}
+
 } // namespace n2i

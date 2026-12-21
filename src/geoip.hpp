@@ -19,6 +19,7 @@ class GeoIP
   ~GeoIP();
 
   boost::json::object query_ip(std::string_view ip_addr) const;
+  GeoIPConfiguration const& config() const;
 };
 
 } // namespace n2i
