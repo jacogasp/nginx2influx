@@ -192,7 +192,8 @@ void InfluxDB::send(std::string const& body)
 
 void InfluxDB::send_batch(Batch const& batch)
 {
-  spdlog::info("Send batch of {} elements", batch.size());
+  spdlog::info("Send batch of {} elements, queue size {}", batch.size(),
+               m_batch_queue.size());
   auto view = batch                                 //
             | std::views::join_with('\n')           //
             | std::ranges::to<std::vector<char>>(); //
