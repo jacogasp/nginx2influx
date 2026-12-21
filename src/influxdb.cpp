@@ -6,6 +6,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <stop_token>
@@ -125,6 +126,7 @@ void InfluxDB::stop()
 {
   spdlog::debug("Stop influxdb ...");
   m_batch_thread.request_stop();
+  flush();
 }
 
 std::string InfluxDB::make_measurement(boost::json::object const& o) const
@@ -162,13 +164,15 @@ void InfluxDB::process_queue(std::stop_token token)
       continue;
     }
     auto const& batch = m_batch_queue.front();
-    send_batch(batch);
-    m_batch_queue.pop();
-    std::this_thread::sleep_for(schedule_delay);
+    if (send_batch(batch)) {
+      m_batch_queue.pop();
+    }
+    std::unique_lock lock{m_wait_mutex};
+    m_wake.wait_for(lock, token, schedule_delay, [] { return false; });
   }
 }
 
-void InfluxDB::send(std::string const& body)
+bool InfluxDB::send(std::string const& body)
 {
   httplib::Client client{m_config.endpoint};
   client.set_bearer_token_auth(m_config.token);
@@ -178,27 +182,37 @@ void InfluxDB::send(std::string const& body)
   if (!res) {
     auto const error = res.error();
     spdlog::error("HTTP error: {}", httplib::to_string(error));
-    return;
+    return false;
   }
 
   if (res->status >= 300) {
     spdlog::error("failed to send data to influx, status: {}, error: {}",
                   res->status, res->body);
-  } else {
-    spdlog::debug("status {}", res->status);
-    spdlog::debug("{}", res->body);
+    return false;
   }
+  spdlog::debug("status {}", res->status);
+  spdlog::debug("{}", res->body);
+  return true;
 }
 
-void InfluxDB::send_batch(Batch const& batch)
+bool InfluxDB::send_batch(Batch const& batch)
 {
-  spdlog::info("Send batch of {} elements, queue size {}", batch.size(),
+  spdlog::info("send batch of {} elements, queue size {}", batch.size(),
                m_batch_queue.size());
   auto view = batch                                 //
             | std::views::join_with('\n')           //
             | std::ranges::to<std::vector<char>>(); //
   std::string body{view.begin(), view.end()};
-  send(std::format("{:s}", body));
+  return send(std::format("{:s}", body));
+}
+
+void InfluxDB::flush()
+{
+  spdlog::info("flushing queue ...");
+  while (!m_batch_queue.empty()) {
+    send_batch(m_batch_queue.front());
+    m_batch_queue.pop();
+  }
 }
 
 void InfluxDB::dispatch(boost::json::object const& o)

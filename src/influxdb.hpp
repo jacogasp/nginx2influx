@@ -4,6 +4,7 @@
 #include <boost/json/object.hpp>
 
 #include <array>
+#include <condition_variable>
 #include <queue>
 #include <stop_token>
 #include <string>
@@ -23,11 +24,14 @@ class InfluxDB
   std::string m_path;
   std::queue<Batch> m_batch_queue;
   std::jthread m_batch_thread;
+  std::condition_variable_any m_wake;
+  std::mutex m_wait_mutex;
 
   std::string make_measurement(boost::json::object const& o) const;
   void process_queue(std::stop_token token);
-  void send_batch(Batch const& batch);
-  void send(std::string const& body);
+  bool send_batch(Batch const& batch);
+  bool send(std::string const& body);
+  void flush();
 
  public:
   explicit InfluxDB(InfluxDBConfiguration const&);
