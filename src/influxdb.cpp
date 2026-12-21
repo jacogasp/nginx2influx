@@ -181,8 +181,13 @@ void InfluxDB::send(std::string const& body)
     return;
   }
 
-  spdlog::debug("Status {}", res->status);
-  spdlog::debug("{}", res->body);
+  if (res->status >= 300) {
+    spdlog::error("failed to send data to influx, status: {}, error: {}",
+                  res->status, res->body);
+  } else {
+    spdlog::debug("status {}", res->status);
+    spdlog::debug("{}", res->body);
+  }
 }
 
 void InfluxDB::send_batch(Batch const& batch)
