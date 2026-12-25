@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
@@ -61,7 +63,7 @@ jobs:
       - name: Upload tar archive
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.LINUX_TAR_PACKAGE }}
+          name: release-tar
           path: ${{ env.LINUX_TAR_PACKAGE }}
 
       - name: Package .deb file
@@ -71,5 +73,26 @@ jobs:
       - name: Upload .deb
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.LINUX_DEBIAN_PACKAGE }}
+          name: release-deb
           path: build/${{ env.LINUX_DEBIAN_PACKAGE }}
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release files
+        uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          files: release-assets/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
