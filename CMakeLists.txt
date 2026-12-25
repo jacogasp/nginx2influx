@@ -22,7 +22,7 @@ execute_process(
 
 project(Nginx2Influx)
 
-find_package(Boost COMPONENTS json CONFIG REQUIRED)
+find_package(Boost COMPONENTS program_options json CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
 find_package(maxminddb CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
@@ -51,6 +51,7 @@ add_executable(nginx2influx
 
 target_link_libraries(nginx2influx PRIVATE
   Boost::json
+  Boost::program_options
   httplib::httplib
   maxminddb::maxminddb
   spdlog::spdlog

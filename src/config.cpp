@@ -6,8 +6,11 @@
 #include <yaml-cpp/yaml.h>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <fstream>
+#include <print>
 #include <stdexcept>
 #include <string>
 
@@ -426,10 +429,21 @@ Configuration load_configuration(std::istream& is)
 
 Configuration load_configuration(Path const& p)
 {
+  if (!std::filesystem::exists(p)) {
+    std::println("Configuration file '{}' not found, exit.", p.string());
+    std::exit(EXIT_FAILURE);
+  }
+
+  if (!std::filesystem::is_regular_file(p)) {
+    std::println("Cannot open configuration '{}': is not a regular file, exit.",
+                 p.string());
+    std::exit(EXIT_FAILURE);
+  }
+
   std::ifstream is{p};
   if (!is) {
-    throw std::runtime_error(
-        std::format("cannot open configuration file '{}'", p.string()));
+    std::print("Failed to open configuration file '{}', exit.", p.string());
+    std::exit(EXIT_FAILURE);
   }
   return load_configuration(is);
 }

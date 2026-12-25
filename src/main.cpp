@@ -1,8 +1,15 @@
 #include <boost/json.hpp>
 #include <boost/json/object.hpp>
+#include <boost/program_options.hpp>
+#include <boost/program_options/detail/parsers.hpp>
+#include <boost/program_options/options_description.hpp>
+#include <boost/program_options/variables_map.hpp>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 #include <csignal>
+#include <cstdlib>
+#include <iostream>
+#include <string>
 #include <thread>
 
 #include "config.hpp"
@@ -72,12 +79,32 @@ class Dispatcher
   }
 };
 
-int main()
-{
-  spdlog::info("Start Nginx2Influx");
-  std::signal(SIGINT, signal_handler);
+namespace po = boost::program_options;
+namespace fs = std::filesystem;
 
-  auto config = n2i::load_configuration("./n2i.conf");
+int main(int argc, char* argv[])
+{
+  std::string config_file;
+  po::options_description desc{"Allowed options"};
+  desc.add_options()("help,h", "show this help message")(
+      "config,c",
+      po::value<std::string>(&config_file)->default_value("n2i.conf"),
+      "configuration file");
+
+  po::variables_map vm;
+  po::store(po::parse_command_line(argc, argv, desc), vm);
+  po::notify(vm);
+
+  if (vm.count("help")) {
+    desc.print(std::cout);
+    return EXIT_SUCCESS;
+  }
+
+  auto config = n2i::load_configuration(config_file);
+
+  spdlog::info("Start Nginx2Influx using config file '{}'",
+               fs::absolute(config_file).string());
+  std::signal(SIGINT, signal_handler);
 
   spdlog::set_level(config.log_level);
   spdlog::info("Log level: {}",
