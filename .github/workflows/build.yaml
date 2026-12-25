@@ -58,15 +58,15 @@ jobs:
           tar -czf ${LINUX_TAR_PACKAGE} -C "$tmpdir" nginx2influx
           rm -rf "$tmpdir"
 
-      - name: Package .deb file
-        run: cpack --config build/CPackConfig.cmake -B build/
-          cpack -G DEB
-
       - name: Upload tar archive
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.LINUX_TAR_PACKAGE }}
           path: ${{ env.LINUX_TAR_PACKAGE }}
+
+      - name: Package .deb file
+        run: cpack --config build/CPackConfig.cmake -B build/
+          cpack -G DEB
 
       - name: Upload .deb
         uses: actions/upload-artifact@v7
