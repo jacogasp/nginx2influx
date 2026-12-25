@@ -1,0 +1,11 @@
+[Unit]
+Description=Nginx2Influx
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/nginx2influx -c /etc/nginx2influx/n2i.conf
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

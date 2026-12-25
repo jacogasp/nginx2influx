@@ -69,3 +69,17 @@ if(APPLE)
 endif()
 
 set_property(TARGET nginx2influx PROPERTY DEBUG_POSTFIX "_debug")
+
+install(TARGETS nginx2influx RUNTIME DESTINATION bin)
+install(FILES packaging/nginx2influx.service DESTINATION lib/systemd/system)
+install(FILES packaging/n2i.conf DESTINATION /etc/nginx2influx)
+
+set(CPACK_GENERATOR "DEB")
+set(CPACK_PACKAGE_NAME "nginx2influx")
+set(CPACK_PACKAGE_VERSION "1.0.0")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER
+  "Jacopo Gasparetto <jacopo.gasparetto@gmail.com>")
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+  "${CMAKE_CURRENT_SOURCE_DIR}/packaging/conffiles")
+
+include(CPack)
