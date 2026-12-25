@@ -20,7 +20,14 @@ execute_process(
 )
 
 
-project(Nginx2Influx)
+file(STRINGS version.txt nginx2influx_version LIMIT_COUNT 1)
+string(STRIP "${nginx2influx_version}" nginx2influx_version)
+
+set(NGINX2INFLUX_VERSION ${nginx2influx_version})
+set(LINUX_DEBIAN_PACKAGE_VERSION ${nginx2influx_version})
+configure_file(src/version.hpp.in ${CMAKE_SOURCE_DIR}/src/version.hpp)
+
+project(Nginx2Influx VERSION ${nginx2influx_version})
 
 find_package(Boost COMPONENTS program_options json CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
@@ -36,7 +43,6 @@ string(APPEND CMAKE_CXX_FLAGS
   " -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wextra-semi "
   "-Woverloaded-virtual -Wnon-virtual-dtor -Wold-style-cast"
 )
-
 
 add_executable(nginx2influx
   src/main.cpp
@@ -76,9 +82,11 @@ install(FILES packaging/n2i.conf DESTINATION /etc/nginx2influx)
 
 set(CPACK_GENERATOR "DEB")
 set(CPACK_PACKAGE_NAME "nginx2influx")
-set(CPACK_PACKAGE_VERSION "1.0.0")
+set(CPACK_PACKAGE_VERSION ${LINUX_DEBIAN_PACKAGE_VERSION})
+set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER
   "Jacopo Gasparetto <jacopo.gasparetto@gmail.com>")
+set(CPACK_DEBIAN_FILE_NAME "DEB-DEFAULT")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
   "${CMAKE_CURRENT_SOURCE_DIR}/packaging/conffiles")
 

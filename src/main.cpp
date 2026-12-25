@@ -17,6 +17,7 @@
 #include "influxdb.hpp"
 #include "log_parser.hpp"
 #include "log_watcher.hpp"
+#include "version.hpp"
 
 namespace {
 
@@ -102,7 +103,7 @@ int main(int argc, char* argv[])
 
   auto config = n2i::load_configuration(config_file);
 
-  spdlog::info("Start Nginx2Influx using config file '{}'",
+  spdlog::info("Start Nginx2Influx v{} using config file '{}'", n2i::VERSION,
                fs::absolute(config_file).string());
   std::signal(SIGINT, signal_handler);
 

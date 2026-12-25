@@ -11,8 +11,8 @@ on:
 env:
   VCPKG_ROOT: /opt/vcpkg
   VCPKG_DISABLE_METRICS: on
-  LINUX_TAR_PACKAGE: nginx2influx.Linux-x86_64.tar.gz
-  LINUX_DEBIAN_PACKAGE: nginx2influx-1.0.0-Linux.deb
+  LINUX_TAR_PACKAGE: nginx2influx_%s_amd64.tar.gz
+  LINUX_DEBIAN_PACKAGE: nginx2influx_%s_amd64.deb
 
 jobs:
   build:
@@ -23,6 +23,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v3
+
+      - name: Load version from file
+        run: |
+          version=$(cat version.txt)
+          printf "LINUX_TAR_PACKAGE=$LINUX_TAR_PACKAGE\n" "$version" >> "$GITHUB_ENV"
+          printf "LINUX_DEBIAN_PACKAGE=$LINUX_DEBIAN_PACKAGE\n" "$version" >> "$GITHUB_ENV"
+          echo VERSION=$version >> "$GITHUB_ENV"
+          echo Nginx2Influx version: v${version}
 
       - name: Install build tools
         run: |
@@ -51,8 +59,7 @@ jobs:
           rm -rf "$tmpdir"
 
       - name: Package .deb file
-        run:
-          cpack --config build/CPackConfig.cmake -B build/
+        run: cpack --config build/CPackConfig.cmake -B build/
           cpack -G DEB
 
       - name: Upload tar archive
